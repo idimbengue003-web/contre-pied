@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piège-Cote — Détecteur de fausses cotes tennis de table</title>
+<meta name="description" content="Repérer les fausses grosses cotes et les matchs suspects de tennis de table : signaux d'alerte (heure de nuit, tournoi mineur, favori écrasé, signalements), cotes Sunubet en direct et suivi de vos paris.">
+<style>
+:root{
+  --navy:#0d2140;
+  --navy-2:#163867;
+  --bleu:#1f6db2;
+  --bleu-clair:#e8f1fa;
+  --orange:#f07d1a;
+  --orange-fonce:#c5620a;
+  --orange-clair:#fff0e2;
+  /* Sur l'orange vif, le texte est bleu marine : contraste 5,9:1 (le blanc ne donnait que 2,7:1) */
+  --orange-survol:#f79440;
+  --bleu-fonce:#1a609f;
+  --reserve:#5f6c7d;
+  --fond:#f2f5f9;
+  --carte:#ffffff;
+  --texte:#17222f;
+  --texte-2:#4d5b6c;
+  --bordure:#d9e0ea;
+  --vert:#12663a;
+  --vert-clair:#e4f4ea;
+  --rouge:#b93239;
+  --rouge-clair:#fbe8e9;
+  --jaune:#7a5a00;
+  --jaune-clair:#fff4d1;
+  --gris-clair:#eef1f5;
+  --rayon:14px;
+  --ombre:0 1px 2px rgba(13,33,64,.06),0 6px 18px rgba(13,33,64,.07);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--fond);
+  color:var(--texte);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  font-size:clamp(.98rem,.93rem + .25vw,1.06rem);
+  line-height:1.55;
+}
+.interieur{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* En-tête et navigation */
+.entete{background:linear-gradient(120deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;padding:clamp(20px,4vw,38px) 0}
+.marque{display:flex;align-items:center;gap:clamp(12px,2.5vw,20px);flex-wrap:wrap}
+.logo{
+  flex:none;
+  width:clamp(40px,8vw,56px);
+  height:clamp(40px,8vw,56px);
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffe0bf,var(--orange) 62%,var(--orange-fonce));
+  box-shadow:0 0 0 4px rgba(255,255,255,.14);
+}
+.entete h1{margin:0;font-size:clamp(1.5rem,1.1rem + 2.4vw,2.6rem);line-height:1.1;letter-spacing:-.01em}
+.sous-titre{margin:6px 0 0;max-width:62ch;opacity:.88;font-size:clamp(.92rem,.87rem + .35vw,1.1rem)}
+.onglets{background:#fff;border-bottom:1px solid var(--bordure);box-shadow:0 2px 8px rgba(13,33,64,.05)}
+.onglets .interieur{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px}
+.onglets button{
+  border:1px solid var(--bordure);
+  background:#fff;
+  color:var(--texte-2);
+  padding:8px 14px;
+  border-radius:999px;
+  font:inherit;
+  font-size:.95rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.onglets button:hover{border-color:var(--navy-2);color:var(--navy-2)}
+.onglets button.actif{background:var(--orange);border-color:var(--orange);color:var(--navy)}
+
+/* Structure */
+main .interieur{padding-top:6px;padding-bottom:48px}
+.panneau{display:none}
+.panneau.actif{display:block}
+.panneau > * + *{margin-top:16px}
+.panneau h2,.panneau h3,.panneau p{margin:0}
+.titre-panneau{font-size:clamp(1.25rem,1.05rem + .9vw,1.7rem);color:var(--navy);line-height:1.2}
+.sous-titre-panneau{font-size:clamp(1.05rem,1rem + .4vw,1.25rem);color:var(--navy-2);line-height:1.3;margin-top:28px}
+.texte-2{color:var(--texte-2)}
+.grille{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.cartes{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+
+/* Indicateurs, tuiles, cartes */
+.indicateur,.tuile,.carte{
+  background:var(--carte);
+  border:1px solid var(--bordure);
+  border-radius:var(--rayon);
+  box-shadow:var(--ombre);
+}
+.indicateur{padding:14px 16px}
+.indicateur .valeur{font-size:clamp(1.45rem,1.25rem + 1vw,2rem);font-weight:800;color:var(--navy);line-height:1.15}
+.indicateur .libelle{color:var(--texte-2);font-size:.9rem;margin-top:2px}
+.indicateur .libelle b{color:var(--texte)}
+.tuile{padding:18px 16px 14px;box-shadow:inset 0 5px 0 var(--bordure),var(--ombre)}
+.tuile.grosse{box-shadow:inset 0 5px 0 var(--orange),var(--ombre)}
+.tuile.petite{box-shadow:inset 0 5px 0 var(--bleu),var(--ombre)}
+.tuile h3{font-size:.98rem;color:var(--navy)}
+.tuile dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:.95rem}
+.tuile dt{color:var(--texte-2)}
+.tuile dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.carte{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.contexte{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--texte-2);font-size:.9rem}
+.badge{
+  display:inline-block;
+  background:var(--gris-clair);
+  color:var(--texte-2);
+  border:1px solid var(--bordure);
+  border-radius:6px;
+  padding:0 7px;
+  font-size:.76rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  vertical-align:middle;
+}
+
+/* Affiche d'un match */
+.affiche{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.joueur-bloc{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+  min-width:0;
+  padding:10px 6px;
+  border-radius:12px;
+}
+.joueur-bloc.gros{background:var(--orange-clair)}
+/* Le nom réserve toujours deux lignes et s'y centre : les cotes des deux joueurs restent à la même hauteur */
+.joueur-bloc .joueur{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:2.6em;
+  text-align:center;
+  font-weight:700;
+  line-height:1.3;
+  font-size:clamp(1rem,.95rem + .4vw,1.2rem);
+  overflow-wrap:anywhere;
+}
+.joueur-bloc small{color:var(--texte-2);font-size:.82rem}
+.versus{align-self:center;color:var(--texte-2);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.forme{letter-spacing:2px;font-weight:800;font-size:.95rem;min-height:1.4em}
+.forme .V{color:var(--vert)}
+.forme .D{color:var(--rouge)}
+.cote{
+  display:inline-block;
+  margin-top:2px;
+  padding:1px 12px;
+  border-radius:999px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+.cote.grosse{background:var(--orange);color:var(--navy)}
+.cote.petite{background:var(--bleu-clair);color:var(--bleu-fonce)}
+
+/* Barres de probabilité */
+.legende-barre{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:.85rem;color:var(--texte-2);margin-bottom:3px}
+.barre{height:12px;border-radius:6px;background:var(--bleu);overflow:hidden}
+.barre span{display:block;height:100%;background:var(--orange)}
+
+/* Verdict de suspicion : sain (rien d'anormal), surveillance (à surveiller), alerte (fausse cote probable) */
+.verdict{border-radius:12px;padding:12px 14px;border-left:5px solid #9aa7b6;background:var(--gris-clair)}
+.verdict.sain{background:var(--vert-clair);border-color:var(--vert)}
+.verdict.surveillance{background:var(--jaune-clair);border-color:#d9a400}
+.verdict.alerte{background:var(--rouge-clair);border-color:var(--rouge)}
+.verdict h3{font-size:.98rem;color:var(--navy);text-transform:uppercase;letter-spacing:.03em}
+.verdict p{margin-top:5px;font-size:.95rem}
+.score-suspicion{display:inline-block;margin-top:6px;padding:1px 10px;border-radius:999px;background:#fff;border:1px solid var(--bordure);font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums}
+.signaux{margin:8px 0 0;padding-left:20px;font-size:.93rem}
+.signaux li{margin-top:3px}
+.verdict .bouton{margin-top:10px}
+/* Dans une rangée, les cartes ont la même hauteur : le bloc de verdict occupe le bas de la carte */
+.carte > .verdict{flex:1}
+.petite-cote{font-size:.92rem;color:var(--texte-2);margin-top:8px!important}
+
+/* Boutons, puces, formulaires */
+.bouton{
+  border:1px solid transparent;
+  border-radius:10px;
+  padding:9px 14px;
+  font:inherit;
+  font-size:.95rem;
+  font-weight:700;
+  cursor:pointer;
+  background:var(--navy-2);
+  color:#fff;
+  text-align:center;
+}
+.bouton:hover{background:var(--navy)}
+.bouton.accent{background:var(--orange);color:var(--navy)}
+.bouton.accent:hover{background:var(--orange-survol)}
+.bouton.secondaire{background:#fff;color:var(--navy-2);border-color:var(--bordure)}
+.bouton.secondaire:hover{background:var(--gris-clair)}
+.bouton.discret{background:transparent;color:var(--rouge);border-color:var(--rouge-clair);padding:3px 9px;font-size:.85rem}
+.onglets button:focus-visible,.bouton:focus-visible,.puce:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.debordement:focus-visible{
+  outline:3px solid rgba(31,109,178,.4);
+  outline-offset:1px;
+}
+.outil-barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.outil-barre > input{flex:1 1 200px}
+.outil-barre > select{flex:1 1 170px}
+input,select{
+  font:inherit;
+  padding:8px 10px;
+  border:1px solid var(--bordure);
+  border-radius:8px;
+  background:#fff;
+  color:var(--texte);
+  min-width:0;
+}
+::placeholder{color:var(--reserve);opacity:1}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puce{
+  border:1px solid var(--bordure);
+  background:#fff;
+  border-radius:999px;
+  padding:6px 13px;
+  font:inherit;
+  font-size:.92rem;
+  font-weight:600;
+  cursor:pointer;
+  color:var(--texte-2);
+}
+.puce.actif{background:var(--navy-2);border-color:var(--navy-2);color:#fff}
+details.ajout[open]{flex:1 1 100%}
+details.ajout > summary{list-style:none;cursor:pointer;display:inline-block}
+details.ajout > summary::-webkit-details-marker{display:none}
+details.ajout[open] > summary{display:none}
+.formulaire{
+  display:grid;
+  gap:12px;
+  /* Colonnes d'au moins 175 px : il reste 153 px de saisie, assez pour la plus longue réserve (« ex. Open de Lyon »). */
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));
+  background:var(--carte);
+  border:1px solid var(--bordure);
+  border-radius:var(--rayon);
+  padding:16px;
+  box-shadow:var(--ombre);
+}
+.champ{display:flex;flex-direction:column;gap:4px;min-width:0}
+.champ.large{grid-column:1 / -1}
+.champ label{font-size:.88rem;font-weight:600;color:var(--texte-2)}
+.champ input,.champ select{width:100%}
+.champ-actions{justify-content:flex-end;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.message{margin-top:10px;font-weight:600;font-size:.95rem}
+.message:empty{display:none}
+.message.erreur{color:var(--rouge)}
+.message.succes{color:var(--vert)}
+.avertissement{
+  background:var(--orange-clair);
+  border:1px solid #f3c79a;
+  border-radius:var(--rayon);
+  padding:12px 14px;
+  display:flex;
+  gap:6px 16px;
+  align-items:center;
+  flex-wrap:wrap;
+  font-size:.95rem;
+}
+.avertissement > div{flex:1 1 320px;min-width:0}
+.commutateur{display:inline-flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap}
+.commutateur input{width:18px;height:18px;padding:0;flex:none}
+.regle{background:var(--bleu-clair);border-radius:12px;padding:10px 14px;font-size:.95rem}
+
+/* Tableaux */
+/* Tableaux : le cadre fait défiler le tableau en interne et sert de référence aux éléments positionnés qu'il contient */
+.debordement{position:relative;overflow-x:auto;background:#fff;border:1px solid var(--bordure);border-radius:var(--rayon);box-shadow:var(--ombre)}
+/* Le libellé placé au-dessus d'un tableau n'apparaît que si le tableau est plus large que son cadre (voir mettreAJourIndices). */
+.indice-defilement{display:none;margin:0 0 8px;font-size:.88rem;color:var(--texte-2)}
+.indice-defilement.visible{display:block}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--bordure);white-space:nowrap}
+th{background:var(--navy);color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--gris-clair)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td select{padding:4px 8px;font-size:.9rem}
+.vainqueur{font-weight:800;color:var(--navy)}
+.positif{color:var(--vert);font-weight:700}
+.negatif{color:var(--rouge);font-weight:700}
+.neutre{color:var(--texte-2);font-weight:700}
+.vide{background:#fff;border:1px dashed var(--bordure);border-radius:var(--rayon);padding:28px 20px;text-align:center;color:var(--texte-2)}
+.cartes > .vide{grid-column:1 / -1}
+.visuellement-cache{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.outil-barre > .message{flex-basis:100%;margin-top:0}
+
+/* Résultat de l'analyseur et textes */
+.resultat{background:var(--carte);border:1px solid var(--bordure);border-radius:var(--rayon);box-shadow:var(--ombre);padding:16px}
+.resultat > * + *{margin-top:14px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.duo .colonne{border:1px solid var(--bordure);border-radius:12px;padding:14px 14px 16px;min-width:0}
+.duo .colonne.grosse{border-color:var(--orange);background:var(--orange-clair)}
+.duo .colonne h3{overflow-wrap:anywhere;font-size:1.05rem}
+.duo dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.94rem}
+.duo dt{color:var(--texte-2)}
+.duo dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.prose{background:#fff;border:1px solid var(--bordure);border-radius:var(--rayon);padding:clamp(16px,3vw,28px);box-shadow:var(--ombre)}
+.prose h2{font-size:clamp(1.15rem,1.05rem + .6vw,1.5rem);color:var(--navy)}
+.prose h3{font-size:1.05rem;color:var(--navy-2)}
+.prose p,.prose li{line-height:1.65}
+.prose p,.prose ul{margin-top:8px}
+.prose ul{padding-left:22px}
+.prose p{max-width:82ch}
+.prose a{color:var(--bleu)}
+.pied{background:var(--navy);color:rgba(255,255,255,.78);padding:22px 0 30px;font-size:.9rem}
+.pied p{max-width:82ch}
+
+/* Onglet En direct */
+.badge-direct{display:inline-flex;align-items:center;gap:6px;background:var(--rouge-clair);color:var(--rouge);font-weight:700;font-size:.8rem;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pastille{width:8px;height:8px;border-radius:50%;background:var(--rouge);animation:pouls-direct 1.4s ease-in-out infinite}
+@keyframes pouls-direct{0%,100%{opacity:1}50%{opacity:.3}}
+.score-live{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.25rem;color:var(--navy);background:var(--gris-clair);border-radius:8px;padding:2px 10px}
+.joueur-bloc.gros .score-live{background:var(--orange-clair)}
+/* Code de pari Sunubet du match : c'est lui que l'utilisateur recopie chez le bookmaker */
+.code-sunubet{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  background:var(--navy);
+  color:#fff;
+  border-radius:8px;
+  padding:3px 10px;
+  font-weight:800;
+  font-size:.95rem;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.04em;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+.code-sunubet small{font-weight:600;opacity:.72;text-transform:uppercase;font-size:.68rem;letter-spacing:.08em}
+.candidats{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.source-direct{margin-top:20px;font-size:.88rem}
+.source-direct a{color:var(--bleu)}
+
+@media (max-width:640px){
+  .outil-barre > .bouton{flex:1 1 100%}
+  th,td{padding:8px 10px}
+  /* Sur écran tactile, les petits boutons (supprimer, résultat d'un pari) gagnent de la hauteur */
+  .bouton.discret,td select{min-height:36px}
+  /* Sur téléphone, deux libellés d'onglets sont raccourcis pour que la navigation tienne sur deux lignes */
+  .onglets .interieur{gap:6px;padding-top:8px;padding-bottom:8px}
+  .onglets .complet{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="entete">
+  <div class="interieur">
+    <div class="marque">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Piège-Cote</h1>
+        <p class="sous-titre">Tennis de table : repérer les fausses grosses cotes posées par les bookmakers, avant de miser.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="onglets" aria-label="Sections du site">
+  <div class="interieur">
+    <button type="button" role="tab" id="onglet-sunubet" class="actif" data-onglet="sunubet" aria-selected="true" aria-controls="panneau-sunubet">Sunubet</button>
+    <button type="button" role="tab" id="onglet-signalements" data-onglet="signalements" aria-selected="false" aria-controls="panneau-signalements">Signalements</button>
+    <button type="button" role="tab" id="onglet-pronostics" data-onglet="pronostics" aria-selected="false" aria-controls="panneau-pronostics">Pronostics</button>
+    <button type="button" role="tab" id="onglet-en-direct" data-onglet="en-direct" aria-selected="false" aria-controls="panneau-en-direct">En direct</button>
+    <button type="button" role="tab" id="onglet-matchs" data-onglet="matchs" aria-selected="false" aria-controls="panneau-matchs">Matchs récents</button>
+    <button type="button" role="tab" id="onglet-analyseur" data-onglet="analyseur" aria-selected="false" aria-controls="panneau-analyseur">Analyseur</button>
+    <button type="button" role="tab" id="onglet-suivi" data-onglet="suivi" aria-selected="false" aria-controls="panneau-suivi">Suivi<span class="complet"> des paris</span></button>
+    <button type="button" role="tab" id="onglet-methode" data-onglet="methode" aria-selected="false" aria-controls="panneau-methode">Méthode<span class="complet"> et limites</span></button>
+  </div>
+</nav>
+
+<main>
+<div class="interieur">
+
+<!-- Sunubet : matchs, codes et cotes de tennis de table récupérés automatiquement -->
+<section class="panneau actif" id="panneau-sunubet" role="tabpanel" aria-labelledby="onglet-sunubet">
+  <div class="avertissement" role="note">
+    <div><strong>Cotes automatiques Sunubet.</strong> Les matchs de tennis de table, leurs <strong>codes de pari</strong> et leurs cotes sont récupérés automatiquement depuis Sunubet, via sa source publique non officielle. Le site ne conseille aucun pari : il <strong>détecte les fausses grosses cotes</strong> — les pièges où une cote attrayante cache un match qui sent le vendu — et affiche le code du match pour le retrouver chez Sunubet.</div>
+  </div>
+  <h2 class="titre-panneau">Matchs Sunubet — tennis de table</h2>
+  <div class="grille" id="kpis-sunubet"></div>
+  <p class="regle" id="codes-sunubet"></p>
+  <p class="regle"><strong>Comment lire un code :</strong> chaque carte affiche le <span class="code-sunubet"><small>Code</small> 31689</span> du match chez Sunubet. Cherchez ce code dans la liste Sunubet pour vérifier la cote vous-même. Si la carte porte une alerte « fausse cote probable », ne vous fiez pas à cette cote : c'est très souvent le piège, pas une aubaine.</p>
+  <p class="regle"><strong>Règle appliquée :</strong> chaque match reçoit un score de suspicion de 0 à 100, calculé en additionnant des signaux d'alerte : match de nuit, tournoi mineur peu surveillé, cote en désaccord avec le classement des joueurs, favori qui s'écroule en direct, cote qui glisse anormalement, joueur déjà signalé. Dès 30 points la cote passe « à surveiller » ; dès 60 points elle est marquée « fausse cote probable ».</p>
+  <form id="form-sunubet" class="outil-barre" novalidate>
+    <input type="search" id="filtre-sunubet" placeholder="Nom du joueur — ex. Wiecek" aria-label="Filtrer les matchs Sunubet par nom de joueur">
+    <button type="submit" class="bouton accent">Chercher ses matchs</button>
+    <button type="button" class="bouton secondaire" id="tout-sunubet" hidden>Tout afficher</button>
+    <button type="button" class="bouton secondaire" id="actualiser-sunubet">Actualiser les cotes</button>
+  </form>
+  <div class="puces" role="group" aria-label="Filtrer les alertes Sunubet">
+    <button type="button" class="puce actif" data-filtre-sunubet="tout">Tous</button>
+    <button type="button" class="puce" data-filtre-sunubet="suspects">Cotes suspectes</button>
+    <button type="button" class="puce" data-filtre-sunubet="fausses">Fausse cote probable</button>
+    <button type="button" class="puce" data-filtre-sunubet="direct">En direct</button>
+  </div>
+  <p class="message" id="message-sunubet" role="status" aria-live="polite"></p>
+  <div id="resultat-sunubet"></div>
+  <p class="texte-2 source-direct">Source des codes et des cotes : Sunubet (plateforme publique non officielle, <a href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">www.sunubet.com</a>). Sans garantie de disponibilité ni d'exactitude : les cotes bougent en permanence, vérifiez le code et la cote sur Sunubet au moment de miser.</p>
+</section>
+
+<!-- Signalements : les observations de l'utilisateur qui nourrissent le détecteur -->
+<section class="panneau" id="panneau-signalements" role="tabpanel" aria-labelledby="onglet-signalements">
+  <div class="avertissement" role="note">
+    <div><strong>C'est ici que vous nourrissez le site.</strong> Chaque fois qu'un match vous paraît vendu — un joueur à belle cote qui s'écrase 3-0, souvent de nuit — signalez-le. Le détecteur retient les joueurs signalés et fait repartir l'alerte quand l'un d'eux rejoue. Tout reste dans votre navigateur : exportez régulièrement en JSON pour ne rien perdre.</div>
+  </div>
+  <h2 class="titre-panneau">Signaler un match suspect</h2>
+  <div class="grille" id="kpis-signalements"></div>
+  <details class="ajout" id="details-signalement" open>
+    <summary class="bouton">Ajouter un signalement</summary>
+    <form id="form-signalement" class="formulaire" novalidate>
+      <div class="champ"><label for="s-jour">Date du match</label><input id="s-jour" type="date"></div>
+      <div class="champ"><label for="s-heure">Heure de début</label><input id="s-heure" type="time"></div>
+      <div class="champ"><label for="s-tournoi">Tournoi</label><input id="s-tournoi" type="text" placeholder="ex. TT Elite Series"></div>
+      <div class="champ"><label for="s-a">Joueur A</label><input id="s-a" type="text" autocomplete="off" placeholder="Nom du joueur"></div>
+      <div class="champ"><label for="s-cotea">Cote de A (facultatif)</label><input id="s-cotea" type="text" inputmode="decimal" placeholder="ex. 1,45"></div>
+      <div class="champ"><label for="s-b">Joueur B</label><input id="s-b" type="text" autocomplete="off" placeholder="Nom du joueur"></div>
+      <div class="champ"><label for="s-coteb">Cote de B (facultatif)</label><input id="s-coteb" type="text" inputmode="decimal" placeholder="ex. 2,60"></div>
+      <div class="champ"><label for="s-scorea">Manches de A</label><input id="s-scorea" type="number" inputmode="numeric" min="0" step="1" placeholder="0 à 4"></div>
+      <div class="champ"><label for="s-scoreb">Manches de B</label><input id="s-scoreb" type="number" inputmode="numeric" min="0" step="1" placeholder="0 à 4"></div>
+      <div class="champ"><label for="s-suspecte">Joueur qui semblait vendre</label><select id="s-suspecte"><option value="aucun">Aucun des deux / incertain</option><option value="a">Joueur A</option><option value="b">Joueur B</option></select></div>
+      <div class="champ"><label for="s-vendu">Après coup, le match paraissait vendu ?</label><select id="s-vendu"><option value="oui">Oui, c'est évident</option><option value="doute">Doute sérieux</option><option value="non">Non, simple défaite</option></select></div>
+      <div class="champ large"><label for="s-notes">Ce que vous avez vu (facultatif)</label><input id="s-notes" type="text" placeholder="ex. il menait 2-0 et a lâché chaque manche à 11-4"></div>
+      <div class="champ champ-actions">
+        <button type="button" class="bouton secondaire" data-fermer="details-signalement">Fermer</button>
+        <button type="submit" class="bouton accent">Enregistrer le signalement</button>
+      </div>
+    </form>
+  </details>
+  <p class="message" id="message-signalement" role="status"></p>
+  <p class="regle"><strong>Ce que le site en déduit tout seul :</strong> match de nuit (entre 22 h et 6 h), tournoi mineur (TT Elite Series, Setka Cup, TT Cup, Czech Liga Pro…), écrasement (écart de 3 manches ou plus) et favori écrasé (le joueur à la plus petite cote perd par écrasement) — ce sont les signatures classiques d'un match vendu. Ces signaux enrichissent le score de suspicion des matchs Sunubet.</p>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Signalements enregistrés (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Signalements de matchs suspects</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Tournoi</th><th scope="col">Match</th><th scope="col" class="num">Cotes</th><th scope="col" class="num">Score</th><th scope="col">Suspecté</th><th scope="col">Vendu ?</th><th scope="col">Signaux</th><th scope="col"><span class="visuellement-cache">Supprimer</span></th></tr></thead>
+      <tbody id="corps-signalements"></tbody>
+    </table>
+  </div>
+  <div class="outil-barre">
+    <label class="bouton secondaire">Importer un fichier JSON<input type="file" id="import-signalements" accept=".json,application/json" hidden></label>
+    <button type="button" class="bouton secondaire" id="export-signalements">Exporter en JSON</button>
+  </div>
+</section>
+
+<!-- Pronostics -->
+<section class="panneau" id="panneau-pronostics" role="tabpanel" aria-labelledby="onglet-pronostics">
+  <div class="avertissement" role="note">
+    <div><strong>Données d'exemple.</strong> Les joueurs, tournois, scores et cotes marqués « Exemple » sont <strong>fictifs</strong> : ils servent à montrer le fonctionnement. Saisissez vos propres matchs et cotes, ils sont enregistrés dans votre navigateur.</div>
+    <label class="commutateur"><input type="checkbox" id="afficher-exemple" checked> Afficher les données d'exemple</label>
+  </div>
+  <p class="message erreur" id="avertissement-sauvegarde" hidden>La sauvegarde n'est pas disponible dans ce navigateur : vos saisies seront perdues à la fermeture de la page.</p>
+  <h2 class="titre-panneau">Matchs à venir</h2>
+  <div class="grille" id="kpis-pronostics"></div>
+  <p class="regle"><strong>Règle appliquée :</strong> comme dans l'onglet Sunubet, chaque match reçoit un score de suspicion (0 à 100). Le site ne conseille jamais de pari : il signale les cotes qui ressemblent à des pièges et laisse la décision à vous.</p>
+  <div class="outil-barre">
+    <div class="puces" role="group" aria-label="Filtrer les pronostics">
+      <button type="button" class="puce actif" data-filtre="tout">Tous</button>
+      <button type="button" class="puce" data-filtre="suspects">Cotes suspectes</button>
+      <button type="button" class="puce" data-filtre="fausses">Fausse cote probable</button>
+    </div>
+    <details class="ajout" id="details-match">
+      <summary class="bouton">Ajouter un match à analyser</summary>
+      <form id="form-match" class="formulaire" novalidate>
+        <div class="champ"><label for="m-a">Joueur A</label><input id="m-a" type="text" autocomplete="off" placeholder="Nom du joueur"></div>
+        <div class="champ"><label for="m-cotea">Cote de A</label><input id="m-cotea" type="text" inputmode="decimal" placeholder="ex. 2,40"></div>
+        <div class="champ"><label for="m-b">Joueur B</label><input id="m-b" type="text" autocomplete="off" placeholder="Nom du joueur"></div>
+        <div class="champ"><label for="m-coteb">Cote de B</label><input id="m-coteb" type="text" inputmode="decimal" placeholder="ex. 1,55"></div>
+        <div class="champ"><label for="m-tournoi">Tournoi</label><input id="m-tournoi" type="text" placeholder="ex. Open de Lyon"></div>
+        <div class="champ"><label for="m-jour">Date du match</label><input id="m-jour" type="date"></div>
+        <div class="champ champ-actions">
+          <button type="button" class="bouton secondaire" data-fermer="details-match">Annuler</button>
+          <button type="submit" class="bouton accent">Analyser ce match</button>
+        </div>
+      </form>
+    </details>
+    <p class="message" id="message-match" role="status"></p>
+  </div>
+  <div class="cartes" id="liste-pronostics"></div>
+</section>
+
+<!-- En direct -->
+<section class="panneau" id="panneau-en-direct" role="tabpanel" aria-labelledby="onglet-en-direct">
+  <h2 class="titre-panneau">Matchs en direct</h2>
+  <p class="texte-2">Tapez le nom d'un joueur pour retrouver ses matchs en cours, ses matchs à venir et ses derniers résultats. Sans nom, le bouton « Tous les matchs en direct » liste les matchs de tennis de table en cours à cet instant. Les scores proviennent de la source publique SofaScore, qui ne publie pas de cotes : pour vérifier les alertes de fausse cote, consultez l'onglet Sunubet, dont les cotes et les codes sont récupérés automatiquement.</p>
+  <form id="form-direct" class="outil-barre" novalidate>
+    <input type="search" id="joueur-direct" placeholder="Nom du joueur — ex. Félix Lebrun" aria-label="Nom du joueur à rechercher">
+    <button type="submit" class="bouton accent">Chercher ses matchs</button>
+    <button type="button" class="bouton secondaire" id="tout-direct">Tous les matchs en direct</button>
+    <button type="button" class="bouton secondaire" id="actualiser-direct" hidden>Actualiser</button>
+  </form>
+  <p class="message" id="message-direct" role="status" aria-live="polite"></p>
+  <div id="resultat-direct"></div>
+  <p class="texte-2 source-direct">Source des scores : <a href="https://www.sofascore.com/" target="_blank" rel="noopener noreferrer">SofaScore</a> (source non officielle, sans garantie de disponibilité ni d'exactitude). En cas d'indisponibilité momentanée, réessayez plus tard : le reste du site fonctionne normalement.</p>
+</section>
+
+<!-- Matchs récents -->
+<section class="panneau" id="panneau-matchs" role="tabpanel" aria-labelledby="onglet-matchs">
+  <h2 class="titre-panneau">Matchs récents</h2>
+  <p class="texte-2">Ces résultats servent à calculer la forme des joueurs et à alimenter le détecteur de fausses cotes : enregistrez au moins trois matchs par joueur pour que la forme soit prise en compte, et autant de résultats avec cotes que possible pour que les marqueurs de matchs vendus soient fiables.</p>
+  <div class="outil-barre">
+    <input type="search" id="recherche" placeholder="Joueur ou tournoi" aria-label="Rechercher un joueur ou un tournoi">
+    <select id="filtre-tournoi" aria-label="Filtrer par tournoi"><option value="">Tous les tournois</option></select>
+    <details class="ajout" id="details-resultat">
+      <summary class="bouton">Ajouter un résultat</summary>
+      <form id="form-resultat" class="formulaire" novalidate>
+        <div class="champ"><label for="r-jour">Date</label><input id="r-jour" type="date"></div>
+        <div class="champ"><label for="r-tournoi">Tournoi</label><input id="r-tournoi" type="text" placeholder="ex. Open de Lyon"></div>
+        <div class="champ"><label for="r-a">Joueur A</label><input id="r-a" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="r-scorea">Manches de A</label><input id="r-scorea" type="number" inputmode="numeric" min="0" step="1" placeholder="0 à 4"></div>
+        <div class="champ"><label for="r-b">Joueur B</label><input id="r-b" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="r-scoreb">Manches de B</label><input id="r-scoreb" type="number" inputmode="numeric" min="0" step="1" placeholder="0 à 4"></div>
+        <div class="champ"><label for="r-cotea">Cote de A (facultatif)</label><input id="r-cotea" type="text" inputmode="decimal" placeholder="ex. 1,80"></div>
+        <div class="champ"><label for="r-coteb">Cote de B (facultatif)</label><input id="r-coteb" type="text" inputmode="decimal" placeholder="ex. 2,05"></div>
+        <div class="champ champ-actions">
+          <button type="button" class="bouton secondaire" data-fermer="details-resultat">Annuler</button>
+          <button type="submit" class="bouton accent">Enregistrer le résultat</button>
+        </div>
+      </form>
+    </details>
+    <p class="message" id="message-resultat" role="status"></p>
+    <label class="bouton secondaire">Importer un fichier CSV<input type="file" id="import-csv" accept=".csv,text/csv" hidden></label>
+    <button type="button" class="bouton secondaire" id="export-csv">Exporter en CSV</button>
+  </div>
+  <p class="texte-2" id="resume-matchs"></p>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Matchs récents (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Résultats des matchs récents</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Tournoi</th><th scope="col">Joueur A</th><th scope="col" class="num">Manches</th><th scope="col">Joueur B</th><th scope="col" class="num">Cotes A / B</th><th scope="col"><span class="visuellement-cache">Supprimer</span></th></tr></thead>
+      <tbody id="corps-matchs"></tbody>
+    </table>
+  </div>
+  <p class="texte-2">Format CSV attendu : <code>date;tournoi;joueur A;score A;joueur B;score B;cote A;cote B</code>, avec la date en AAAA-MM-JJ. Les deux colonnes de cotes sont facultatives.</p>
+  <h3 class="sous-titre-panneau">Marqueurs de matchs vendus dans vos données</h3>
+  <p class="texte-2">Sur les matchs enregistrés avec les deux cotes, le site compte les signatures classiques d'un match vendu : un favori battu, surtout par écrasement (écart de 3 manches ou plus), ou un favori très court (cote à 1,35 ou moins) qui perd quand même.</p>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Marqueurs de matchs vendus (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Marqueurs de matchs vendus sur les matchs enregistrés</caption>
+      <thead><tr><th scope="col">Marqueur</th><th scope="col" class="num">Nombre</th><th scope="col" class="num">Part des matchs avec cotes</th></tr></thead>
+      <tbody id="corps-marqueurs"></tbody>
+    </table>
+  </div>
+  <h3 class="sous-titre-panneau">Joueurs au schéma « favori écrasé »</h3>
+  <p class="texte-2">Joueurs qui, au moins deux fois, étaient favoris (cote plus petite que celle de l'adversaire) et ont perdu par écrasement. Un joueur qui répète ce schéma est un candidat sérieux au signalement : le détecteur le marquera automatiquement à son prochain match.</p>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Joueurs au schéma favori écrasé (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Joueurs qui ont déjà perdu par écrasement en étant favoris</caption>
+      <thead><tr><th scope="col">Joueur</th><th scope="col" class="num">Favori écrasé</th><th scope="col">Dernier cas</th></tr></thead>
+      <tbody id="corps-suspects"></tbody>
+    </table>
+  </div>
+  <p class="texte-2">Un favori peut perdre par écrasement sans avoir rien vendu : c'est rare, mais cela arrive. Un seul cas ne prouve rien ; c'est la répétition qui compte.</p>
+</section>
+<!-- Analyseur -->
+<section class="panneau" id="panneau-analyseur" role="tabpanel" aria-labelledby="onglet-analyseur">
+  <h2 class="titre-panneau">Analyseur de match</h2>
+  <p class="texte-2">Recopiez les deux cotes proposées par votre bookmaker. L'analyseur calcule la probabilité que chacune implique, la marge prélevée, et vérifie s'il existe des signaux de fausse cote : joueur déjà signalé comme vendu, classement en désaccord avec la cote.</p>
+  <form id="form-analyseur" class="formulaire" novalidate autocomplete="off">
+    <div class="champ"><label for="a-a">Joueur A</label><input id="a-a" type="text" placeholder="Nom du joueur"></div>
+    <div class="champ"><label for="a-cotea">Cote de A</label><input id="a-cotea" type="text" inputmode="decimal" placeholder="ex. 1,80"></div>
+    <div class="champ"><label for="a-b">Joueur B</label><input id="a-b" type="text" placeholder="Nom du joueur"></div>
+    <div class="champ"><label for="a-coteb">Cote de B</label><input id="a-coteb" type="text" inputmode="decimal" placeholder="ex. 2,05"></div>
+    <div class="champ champ-actions"><button type="reset" class="bouton secondaire">Vider les champs</button></div>
+  </form>
+  <p class="message" id="message-analyseur" role="status"></p>
+  <div id="resultat-analyseur"></div>
+  <h3 class="sous-titre-panneau">Combien faut-il gagner pour être simplement remboursé ?</h3>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Seuils de remboursement (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Taux de victoire nécessaire selon la cote</caption>
+      <thead><tr><th scope="col" class="num">Cote</th><th scope="col" class="num">Victoires nécessaires</th><th scope="col">Soit, environ</th></tr></thead>
+      <tbody id="corps-seuils"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Suivi des paris -->
+<section class="panneau" id="panneau-suivi" role="tabpanel" aria-labelledby="onglet-suivi">
+  <h2 class="titre-panneau">Suivi des paris</h2>
+  <p class="texte-2">Enregistrez vos paris réels et leur résultat. Le site mesure votre réussite et votre rendement, séparément pour les grosses cotes et les petites : à vous de voir si celles que vous misez malgré une alerte vous rapportent ou vous coûtent.</p>
+  <details class="ajout" id="details-pari">
+    <summary class="bouton">Enregistrer un pari</summary>
+    <form id="form-pari" class="formulaire" novalidate>
+      <div class="champ"><label for="p-jour">Date</label><input id="p-jour" type="date"></div>
+      <div class="champ"><label for="p-match">Match</label><input id="p-match" type="text" placeholder="ex. Tran – Kovács"></div>
+      <div class="champ"><label for="p-choix">Pari sur</label><input id="p-choix" type="text" placeholder="Nom du joueur"></div>
+      <div class="champ"><label for="p-cote">Cote</label><input id="p-cote" type="text" inputmode="decimal" placeholder="ex. 2,40"></div>
+      <div class="champ"><label for="p-mise">Mise (€)</label><input id="p-mise" type="text" inputmode="decimal" placeholder="ex. 10"></div>
+      <div class="champ"><label for="p-type">Type de cote</label><select id="p-type"><option value="grosse">Grosse cote</option><option value="petite">Petite cote</option></select></div>
+      <div class="champ"><label for="p-statut">Résultat</label><select id="p-statut"><option value="en cours">En cours</option><option value="gagne">Gagné</option><option value="perdu">Perdu</option></select></div>
+      <div class="champ champ-actions">
+        <button type="button" class="bouton secondaire" data-fermer="details-pari">Annuler</button>
+        <button type="submit" class="bouton accent">Enregistrer</button>
+      </div>
+    </form>
+  </details>
+  <p class="message" id="message-pari" role="status"></p>
+  <div class="grille" id="kpis-suivi"></div>
+  <div class="grille" id="comparaison-suivi"></div>
+  <p class="indice-defilement">Ce tableau est plus large que l'écran : faites-le défiler vers la droite pour voir toutes les colonnes.</p>
+  <div class="debordement" tabindex="0" role="region" aria-label="Paris enregistrés (tableau que l'on peut faire défiler)">
+    <table>
+      <caption class="visuellement-cache">Liste des paris enregistrés</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Pari sur</th><th scope="col">Cote</th><th scope="col" class="num">Mise</th><th scope="col" class="num">Gain si gagné</th><th scope="col">Résultat</th><th scope="col"><span class="visuellement-cache">Supprimer</span></th></tr></thead>
+      <tbody id="corps-paris"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Méthode et limites -->
+<section class="panneau" id="panneau-methode" role="tabpanel" aria-labelledby="onglet-methode">
+  <h2 class="titre-panneau">Méthode et limites</h2>
+  <div class="prose">
+    <h3>Qu'est-ce qu'une fausse grosse cote ?</h3>
+    <p>C'est une cote qui ne dit pas la vérité sur le match. Le scénario type : un joueur est proposé à une cote attrayante — parfois même favori — parce que tout laisse croire qu'il a sa chance, puis il s'écrase sans résistance, souvent 3-0, souvent dans un match de nuit sur un tournoi mineur. Le bookmaker, lui, ne semble jamais surpris. Entre les deux, il y a deux possibilités : soit le match a été arrangé et la cote n'était qu'un appât, soit le marché a sous-estimé un vrai basculement. Dans les deux cas, la conséquence pour vous est la même : cette cote n'était pas une aubaine, et le site est là pour essayer de le deviner avant le match.</p>
+    <p>Le site ne prétend pas prouver qu'un match est vendu : personne ne peut le faire depuis une page web, sans investigation. Il accumule des indices visibles et vous alerte quand ils se concentrent sur le même match. C'est un détecteur de fumée, pas une preuve d'incendie.</p>
+    <p>Exemple réel observé le 11 décembre 2026 : Zmijewski, Artur contre Baran, Mateusz. Zmijewski était proposé favori à 1,37 (73 % de chances implicites), mais ses points de forme affichaient quatre défaites d'affilée, et sur le terrain il perdait déjà la première manche 9-11 puis 5-9 dans la deuxième. Trois contradictions sur le même match : la cote contredit la forme, la forme contredit le score, le score contredit la cote. C'est exactement le profil que le détecteur doit repérer — un favori artificiel, posé court par le bookmaker alors que tout le reste dit le contraire.</p>
+
+    <h3>Les signaux d'alerte et leur poids</h3>
+    <p>Chaque match reçoit un score de suspicion de 0 à 100, obtenu en additionnant les signaux suivants :</p>
+    <ul>
+      <li><strong>Match de nuit (+18).</strong> Début entre 22 h et 6 h : peu de spectateurs, peu de diffuseurs, peu de témoins. La grande majorité des matchs suspects de tennis de table se joue dans cette fenêtre.</li>
+      <li><strong>Tournoi mineur (+22).</strong> TT Elite Series, Setka Cup, TT Cup, Czech Liga Pro, Challenger Series, Pro Series, U21… : des circuits où la surveillance est la plus faible et où les cotes invraisemblables sont les plus fréquentes.</li>
+      <li><strong>Classement en désaccord avec la cote (+30).</strong> Quand vous avez enregistré assez de résultats, le site calcule un classement Elo pour chaque joueur. Si ce classement fait d'un joueur le favori net alors que le bookmaker le paie à 2 ou plus, la cote ne reflète pas le niveau connu : soit l'information manque, soit elle est cachée.</li>
+      <li><strong>La forme contredit le favori (+20).</strong> Si le favori du marché (cote 1,50 ou moins) n'a que 40 % de chances au plus selon ses résultats récents enregistrés, la cote raconte une histoire que la forme ne soutient pas : c'est le profil type du favori artificiel, proposé court alors que tout le reste dit perdant. Quand l'inversion est plus franche, c'est le signal précédent (+30) qui la décrit.</li>
+      <li><strong>Favori qui s'écroule en direct (+18 à +22).</strong> Sur un match en direct, si le joueur à la cote la plus courte perd les deux premières manches, ou si le joueur à grosse cote mène largement, le terrain contredit ce que la cote racontait avant le match.</li>
+      <li><strong>Cote qui glisse (+15).</strong> Pendant que la page reste ouverte, le site mémorise les cotes toutes les 45 secondes. Un déplacement de 15 % ou plus signale que de l'argent informé arrive : quelqu'un sait quelque chose.</li>
+      <li><strong>Joueur déjà signalé (+15 par signalement, +10 de plus si confirmé « vendu »).</strong> Vos signalements sont la mémoire du site : un joueur déjà désigné comme suspect refait sonner l'alerte à chacun de ses nouveaux matchs.</li>
+      <li><strong>Cote extrême (+10).</strong> Au-delà de 3,5, une cote est proposée sans crainte : le bookmaker assume qu'elle ne passera presque jamais.</li>
+    </ul>
+    <p>Dès 25 points, la cote passe « à surveiller ». Dès 60 points, elle est marquée « fausse cote probable ». Ces seuils sont volontairement prudents : mieux vaut une alerte de trop qu'une cote piégée passée inaperçue.</p>
+
+    <h3>Le rôle central de vos signalements</h3>
+    <p>Le détecteur a besoin de vous. Les sources publiques donnent des cotes et des scores, jamais des preuves d'arrangement. Chaque signalement — joueur, cotes, score final, ce que vous avez vu — apprend au site à reconnaître le schéma que vous observez sur le terrain, et le signalement repère tout seul les signatures classiques : heure de nuit, tournoi mineur, écrasement, favori écrasé. Enregistrez aussi régulièrement des résultats dans l'onglet Matchs récents, avec les cotes quand vous les avez : c'est ce qui permet au site de repérer les « favoris écrasés » en série et de calculer les classements utilisés par le signal « classement en désaccord avec la cote ». Plus vous donnez d'informations, plus les alertes deviennent précises.</p>
+
+    <h3>D'où viennent les chiffres ?</h3>
+    <p>Le site part des deux cotes d'un match — récupérées automatiquement chez Sunubet dans l'onglet Sunubet, ou saisies par vous dans les autres onglets. Une cote de 2,50 rapporte 2,50 € pour 1 € misé : pour être simplement remboursé sur la durée, il faut donc gagner 1 ÷ 2,50, soit 40 % du temps. En additionnant les deux probabilités inverses (1 ÷ cote A et 1 ÷ cote B), on trouve toujours plus de 100 % : le dépassement est la marge que prélève le bookmaker sur le match.</p>
+    <p>Cette marge explique pourquoi même un favori solide ne suffit pas à gagner sur la durée. Un favori à 1,25 doit gagner 80 % du temps rien que pour rembourser les paris : s'il en gagne 75 %, chaque mise perd 6,25 % en moyenne (0,75 × 1,25 = 0,9375), et aucun favori ne gagne tous ses matchs. Autant dire qu'une cote « trop belle » — celle qui semble offrir un avantage gratuit — doit toujours poser une question : pourquoi le bookmaker la propose-t-il ? Souvent, parce qu'elle n'en est pas une.</p>
+    <p>Deux cotes dont la plus élevée dépasse l'autre de moins de 15 % sont dites quasi égales : le marché ne voit pas de favori net. Ce n'est pas une alerte en soi, mais sur un tournoi mineur et la nuit, c'est exactement le terrain où les matchs arrangés prospèrent.</p>
+
+    <h3>Ce que ce site ne fait pas</h3>
+    <p>C'est une page statique, sans serveur ni compte utilisateur. Elle va chercher automatiquement les matchs de tennis de table, leurs codes de pari et leurs cotes chez Sunubet, par une source publique non officielle (la même que celle que le site de Sunubet utilise dans votre navigateur). Ce flux reste non garanti : en cas de blocage ou de panne de la source, les onglets manuels continuent de fonctionner.</p>
+    <p>Les signalements, les résultats passés et vos paris suivis restent dans la mémoire de votre navigateur, sur cet appareil uniquement : rien n'est envoyé nulle part. La mémoire des mouvements de cotes est gardée à part et ne couvre que les dernières heures.</p>
+    <p>L'onglet En direct interroge, au moment où vous l'ouvrez, une source publique (SofaScore) pour afficher les scores de tennis de table en cours, les matchs à venir et les derniers résultats d'un joueur. Elle ne fournit ni cotes ni statistiques de forme. Elle est non officielle : sa disponibilité et son exactitude ne sont pas garanties, et elle peut cesser de fonctionner à tout moment.</p>
+    <p>Aucun calcul ne prédit l'issue d'un match, et aucun score de suspicion ne prouve un arrangement. Une manche de tennis de table se joue en 11 points et une rencontre se joue généralement au meilleur des cinq ou des sept manches : un favori peut s'écrouler sans avoir rien vendu. Une alerte « fausse cote probable » signifie que les indices s'accumulent — pas que la triche est avérée.</p>
+
+    <h3>À savoir avant de miser</h3>
+    <p>La grosse cote n'est pas une information que les bookmakers auraient négligée. Les travaux sur les paris décrivent au contraire un « biais favori-outsider » : les parieurs ont tendance à surestimer les outsiders, si bien que les très grosses cotes rapportent en moyenne moins que les cotes des favoris. Ce biais a surtout été étudié sur les courses de chevaux (voir l'article de synthèse <a href="https://en.wikipedia.org/wiki/Favourite-longshot_bias" target="_blank" rel="noopener noreferrer">Favourite-longshot bias</a>) et n'a pas été vérifié ici pour le tennis de table. Une grosse cote séduisante est donc, statistiquement, encore moins souvent une aubaine qu'elle n'y paraît.</p>
+    <p>Le site ne dit jamais « misez » : il dit « attention ». Parier comporte un risque de perte et de dépendance : ne misez jamais une somme dont vous pourriez avoir besoin.</p>
+
+    <h3>Vos données</h3>
+    <p>Vos matchs, pronostics, signalements et paris sont conservés dans le stockage local de votre navigateur. Le bouton ci-dessous efface tout et recharge la page avec les données d'exemple.</p>
+    <p><button type="button" class="bouton discret" id="reinitialiser">Effacer toutes mes données</button></p>
+  </div>
+</section>
+</div>
+</main>
+
+<footer class="pied">
+  <div class="interieur">
+    <p>Piège-Cote est un outil d'alerte personnel. Il ne conseille aucun pari et ne prouve aucun arrangement : il signale des indices. Parier comporte des risques de perte et de dépendance.</p>
+  </div>
+</footer>
+
+<script id="logique">
+'use strict';
+const CLE_STOCKAGE = 'contre-pied-v1';
+// Graine du générateur de l'exemple fictif : elle garantit un exemple reproductible et équilibré (voir scripts/choisir_graine.js).
+const GRAINE_EXEMPLE = 22;
+const MIN_MATCHS_FORME = 3;
+const POIDS_FORME_PAR_MATCH = 0.025;
+const SEUIL_VALEUR_FORTE = 0.10;
+// En dessous de ce rapport entre la plus élevée des deux cotes et l'autre, elles sont dites « quasi égales ».
+const SEUIL_QUASI_EGAL = 1.15;
+/* ---------- Détecteur de fausses cotes ---------- */
+// Seuils du score de suspicion : « cote à surveiller » puis « fausse cote probable ».
+const SEUIL_SUSPICION = 25;
+const SEUIL_ALERTE = 60;
+// Circuits de tennis de table les plus exposés aux matchs arrangés : surveillance faible, cotes invraisemblables fréquentes.
+const TOURNOIS_MINEURS = ['tt elite series', 'tt elite', 'setka cup', 'tt cup', 'czech liga pro', 'challenger series', 'pro series', 'u21', 'tt preview'];
+// Fenêtre des matchs de nuit (peu de témoins, peu de diffuseurs) : de 22 h à 5 h 59, heure locale du téléphone.
+const HEURES_NUIT = [22, 23, 0, 1, 2, 3, 4, 5];
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/* ---------- Utilitaires d'affichage et de lecture ---------- */
+function normaliser(nom){ return String(nom ?? '').trim().toLocaleLowerCase('fr'); }
+function pct(x, decimales){ return (x * 100).toFixed(decimales === undefined ? 1 : decimales).replace('.', ',') + ' %'; }
+function num(x, decimales){ return Number(x).toFixed(decimales === undefined ? 2 : decimales).replace('.', ','); }
+function euros(x){ return num(x, 2) + ' €'; }
+function signe(x){ return (x >= 0 ? '+' : '−') + pct(Math.abs(x)); }
+function arrondi(x){ return Math.round(x * 100) / 100; }
+function lireNombre(s){
+  const t = String(s ?? '').replace(/\s/g, '').replace(',', '.');
+  if(t === '') return NaN;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+function decalerJours(n){
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function libelleDate(jour){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(jour))) return String(jour || '');
+  if(jour === decalerJours(0)) return "Aujourd'hui";
+  if(jour === decalerJours(1)) return 'Demain';
+  if(jour === decalerJours(-1)) return 'Hier';
+  const p = jour.split('-');
+  const texte = Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1];
+  return Number(p[0]) === new Date().getFullYear() ? texte : texte + ' ' + p[0];
+}
+
+/* ---------- Classement Elo à partir des résultats ---------- */
+function eloProba(noteA, noteB){ return 1 / (1 + Math.pow(10, (noteB - noteA) / 400)); }
+
+// Met à jour les classements avec le résultat d'un match (les maps sont modifiées sur place).
+function avancerElo(m, notes, nbMatchs){
+  const a = normaliser(m.a), b = normaliser(m.b);
+  const noteA = notes.get(a) ?? 1500, noteB = notes.get(b) ?? 1500;
+  nbMatchs.set(a, (nbMatchs.get(a) || 0) + 1);
+  nbMatchs.set(b, (nbMatchs.get(b) || 0) + 1);
+  const sA = Number(m.scoreA), sB = Number(m.scoreB);
+  if(!Number.isFinite(sA) || !Number.isFinite(sB) || sA === sB) return;
+  const delta = 32 * ((sA > sB ? 1 : 0) - eloProba(noteA, noteB));
+  notes.set(a, noteA + delta);
+  notes.set(b, noteB - delta);
+}
+
+// Renvoie les classements obtenus après tous les matchs (triés du plus ancien au plus récent).
+function notesActuelles(matches){
+  const notes = new Map(), nbMatchs = new Map();
+  for(const m of matches) avancerElo(m, notes, nbMatchs);
+  return { notes, nbMatchs };
+}
+
+function forme(nom, matchs){
+  // matchs : du plus récent au plus ancien ; renvoie les 5 derniers résultats, du plus récent au plus ancien.
+  const cle = normaliser(nom), lettres = [];
+  for(const m of matchs){
+    const estA = normaliser(m.a) === cle, estB = normaliser(m.b) === cle;
+    if(!estA && !estB) continue;
+    const gagne = estA ? Number(m.scoreA) > Number(m.scoreB) : Number(m.scoreB) > Number(m.scoreA);
+    lettres.push(gagne ? 'V' : 'D');
+    if(lettres.length === 5) break;
+  }
+  return lettres;
+}
+
+function confrontations(nomA, nomB, matchs){
+  const a = normaliser(nomA), b = normaliser(nomB);
+  let victoiresA = 0, victoiresB = 0;
+  for(const m of matchs){
+    const mA = normaliser(m.a), mB = normaliser(m.b);
+    if((mA === a && mB === b) || (mA === b && mB === a)){
+      if((mA === a) === (Number(m.scoreA) > Number(m.scoreB))) victoiresA++; else victoiresB++;
+    }
+  }
+  return { victoiresA, victoiresB };
+}
+
+/* ---------- Analyse d'un match à partir de ses deux cotes ---------- */
+function analyserCotes(m, notes, nbMatchs){
+  const coteA = Number(m.coteA), coteB = Number(m.coteB);
+  if(!(coteA > 1) || !(coteB > 1)) return null;
+  const seuilA = 1 / coteA, seuilB = 1 / coteB;
+  const somme = seuilA + seuilB;
+  const marcheA = seuilA / somme, marcheB = seuilB / somme;
+  const a = normaliser(m.a), b = normaliser(m.b);
+  const nbMin = Math.min(nbMatchs.get(a) || 0, nbMatchs.get(b) || 0);
+  const formeValide = nbMin >= MIN_MATCHS_FORME;
+  // Le poids de la forme croît avec le nombre de résultats connus : POIDS_FORME_PAR_MATCH par match, jusqu'à 50 %.
+  const poidsForme = formeValide ? Math.min(0.5, POIDS_FORME_PAR_MATCH * nbMin) : 0;
+  const eloA = formeValide ? eloProba(notes.get(a) ?? 1500, notes.get(b) ?? 1500) : null;
+  const probaA = formeValide ? (1 - poidsForme) * marcheA + poidsForme * eloA : marcheA;
+  const cotes = {
+    A: { nom: m.a, cote: coteA, seuil: seuilA, marche: marcheA, proba: probaA, elo: eloA },
+    B: { nom: m.b, cote: coteB, seuil: seuilB, marche: marcheB, proba: 1 - probaA, elo: formeValide ? 1 - eloA : null }
+  };
+  const grosEstA = coteA >= coteB;
+  const gros = grosEstA ? cotes.A : cotes.B, petit = grosEstA ? cotes.B : cotes.A;
+  const valeur = gros.proba * gros.cote - 1;
+  const quasiEgal = gros.cote / petit.cote < SEUIL_QUASI_EGAL;
+  let niveau = 'aucune';
+  if(quasiEgal) niveau = 'neutre';
+  else if(valeur >= SEUIL_VALEUR_FORTE) niveau = 'forte';
+  else if(valeur >= 0) niveau = 'faible';
+  return { A: cotes.A, B: cotes.B, gros, petit, valeur, quasiEgal, niveau, formeValide, poidsForme, marge: somme - 1 };
+}
+
+/* ---------- Détecteur de fausses cotes (pièges posés par les bookmakers) ---------- */
+// Heure locale du début d'un match si elle tombe dans la fenêtre de nuit ; null sinon ou si l'heure est inconnue.
+// Accepte une date complète (parse locale) et une heure seule « HH:MM » (formulaire de signalement).
+function heureNuit(debut){
+  if(!debut) return null;
+  const s = String(debut);
+  if(/^\d{1,2}:\d{2}/.test(s) && s.indexOf('-') === -1){
+    const n = Number(s.match(/^(\d{1,2})/)[1]);
+    return HEURES_NUIT.indexOf(n) !== -1 ? n : null;
+  }
+  const d = new Date(s);
+  if(isNaN(d)) return null;
+  return HEURES_NUIT.indexOf(d.getHours()) !== -1 ? d.getHours() : null;
+}
+
+function estTournoiMineur(nom){
+  const t = normaliser(nom);
+  return TOURNOIS_MINEURS.some(function(mineur){ return t.indexOf(mineur) !== -1; });
+}
+
+// Correspondance souple entre deux noms de joueurs : identiques, inclus l'un dans l'autre, ou un nom commun (famille).
+function memJoueur(nom1, nom2){
+  const a = normaliser(nom1), b = normaliser(nom2);
+  if(!a || !b) return false;
+  if(a === b || a.indexOf(b) !== -1 || b.indexOf(a) !== -1) return true;
+  const jetons = function(n){ return n.split(/[\s\-'.]+/).filter(function(t){ return t.length >= 3; }); };
+  const ta = jetons(a), tb = jetons(b);
+  return ta.some(function(t){ return tb.indexOf(t) !== -1; });
+}
+
+// Signaux que le site déduit tout seul d'un signalement : nuit, tournoi mineur, écrasement, favori écrasé.
+function signauxSignalement(s){
+  const signaux = [];
+  const h = heureNuit(s.heure);
+  if(h !== null) signaux.push('Match de nuit (début à ' + String(h).padStart(2, '0') + ' h)');
+  if(estTournoiMineur(s.tournoi)) signaux.push('Tournoi mineur peu surveillé');
+  const sA = Number(s.scoreA), sB = Number(s.scoreB);
+  const ecart = Math.abs(sA - sB);
+  if(ecart >= 3) signaux.push('Écrasement (' + Math.max(sA, sB) + '-' + Math.min(sA, sB) + ')');
+  if(s.coteA > 1 && s.coteB > 1 && sA !== sB){
+    const favoriVainqueur = (s.coteA < s.coteB ? sA : sB) > Math.min(sA, sB);
+    if(!favoriVainqueur && ecart >= 3) signaux.push('Favori écrasé (cote ' + num(Math.min(s.coteA, s.coteB)) + ')');
+  }
+  return signaux;
+}
+
+// Score de suspicion d'un match (0 à 100) : additionne les signaux d'alerte d'une fausse cote.
+// contexte : { signalements: [...], mouvements: { code: [{t, a, b}] } } — tout deux facultatifs.
+function analyserSuspicion(m, an, contexte){
+  const signaux = [];
+  let score = 0;
+  const ajouter = function(poids, texte){ score += poids; signaux.push(texte + ' (+' + poids + ')'); };
+  if(an){
+    const h = heureNuit(m.debut);
+    if(h !== null) ajouter(18, 'Match de nuit (début à ' + String(h).padStart(2, '0') + ' h)');
+    if(estTournoiMineur(m.tournoi)) ajouter(22, 'Tournoi mineur peu surveillé (' + (m.tournoi || 'tournoi inconnu') + ')');
+    if(an.gros.cote >= 3.5) ajouter(10, 'Cote extrême (' + num(an.gros.cote) + ' sur ' + an.gros.nom + ') : proposée sans crainte par le bookmaker');
+    // La forme récente contredit le favori : cote courte (1,50 ou moins) alors que ses résultats connus le disent perdant.
+    // Variant du signal précédent : quand l'inversion est plus franche (grosse cote sur le favori du classement), seul le +30 s'applique.
+    if(an.formeValide && an.gros.elo >= 0.62 && an.gros.cote >= 2){
+      ajouter(30, 'Le classement des résultats fait de ' + an.gros.nom + ' le favori (' + pct(an.gros.elo) + ' de chances), mais sa cote est ' + num(an.gros.cote));
+    }else if(an.formeValide && an.petit.elo !== null && an.petit.elo <= 0.4 && an.petit.cote <= 1.5){
+      ajouter(20, 'Le favori (' + num(an.petit.cote) + ' sur ' + an.petit.nom + ') n\'a que ' + pct(an.petit.elo) + ' de chances selon ses résultats récents : la cote contredit la forme');
+    }
+    // En direct : le terrain contredit ce que la cote racontait avant le match.
+    if(m.direct && Number.isFinite(Number(m.setsA)) && Number.isFinite(Number(m.setsB))){
+      const setsA = Number(m.setsA), setsB = Number(m.setsB);
+      const ecartSets = Math.abs(setsA - setsB);
+      const leaderGros = (setsA > setsB ? 'A' : 'B') === (an.gros === an.A ? 'A' : 'B');
+      if(ecartSets >= 2 && leaderGros && an.gros.cote >= 2){
+        ajouter(22, 'Le joueur à grosse cote (' + num(an.gros.cote) + ') mène ' + Math.max(setsA, setsB) + '-' + Math.min(setsA, setsB) + ' : la cote d\'avant-match sous-estimait ce joueur');
+      }else if(ecartSets >= 2 && !leaderGros && an.petit.cote <= 1.45){
+        ajouter(18, 'Le favori (' + num(an.petit.cote) + ') est mené ' + Math.max(setsA, setsB) + '-' + Math.min(setsA, setsB) + ' : schéma classique du match qui lâche');
+      }
+    }
+    // Cote qui glisse : comparaison avec la première cote mémorisée pour ce code de match.
+    const points = contexte && contexte.mouvements && m.code ? contexte.mouvements[m.code] : null;
+    if(Array.isArray(points) && points.length >= 1){
+      const premiere = points[0];
+      const glissements = [];
+      if(Math.abs((m.coteA - premiere.a) / premiere.a) >= 0.15) glissements.push(an.A.nom + ' : de ' + num(premiere.a) + ' à ' + num(m.coteA));
+      if(Math.abs((m.coteB - premiere.b) / premiere.b) >= 0.15) glissements.push(an.B.nom + ' : de ' + num(premiere.b) + ' à ' + num(m.coteB));
+      if(glissements.length) ajouter(15, 'Cote en mouvement anormal : ' + glissements.join(' ; '));
+    }
+  }
+  // Joueur déjà signalé : la mémoire des signalements refait sonner l'alerte.
+  // Un signalement qui concerne les deux joueurs du match (le match signalé lui-même) n'est compté qu'une fois.
+  if(contexte && Array.isArray(contexte.signalements)){
+    const concerns = contexte.signalements.filter(function(s){
+      return memJoueur(m.a, s.a) || memJoueur(m.a, s.b) || memJoueur(m.b, s.a) || memJoueur(m.b, s.b);
+    });
+    if(concerns.length){
+      const confirms = concerns.filter(function(s){ return s.vendu === 'oui'; }).length;
+      const nom = (memJoueur(m.a, concerns[0].a) || memJoueur(m.a, concerns[0].b)) ? m.a : m.b;
+      ajouter(Math.min(45, 15 * concerns.length) + Math.min(20, 10 * confirms),
+        concerns.length + ' signalement(s) enregistré(s) sur ' + nom +
+        (confirms ? ', dont ' + confirms + ' confirmé(s) « vendu »' : ''));
+    }
+  }
+  score = Math.min(100, score);
+  const niveau = score >= SEUIL_ALERTE ? 'alerte' : score >= SEUIL_SUSPICION ? 'surveillance' : 'sain';
+  return { score: score, niveau: niveau, signaux: signaux };
+}
+
+/* ---------- Marqueurs de matchs vendus sur les résultats passés ---------- */
+// Compte les signatures classiques d'un match vendu parmi les résultats dont les deux cotes sont connues.
+function marqueursVendus(matches){
+  const m = { total: 0, favorisBattus: 0, favorisEcrases: 0, cotesFaussees: 0, outsidersGagnants: 0 };
+  for(const match of matches){
+    const coteA = Number(match.coteA), coteB = Number(match.coteB);
+    const sA = Number(match.scoreA), sB = Number(match.scoreB);
+    if(!(coteA > 1) || !(coteB > 1) || !Number.isFinite(sA) || !Number.isFinite(sB) || sA === sB) continue;
+    m.total++;
+    const favori = coteA <= coteB ? 'a' : 'b';
+    const perdant = sA > sB ? 'b' : 'a';
+    const ecart = Math.abs(sA - sB);
+    if(favori === perdant){
+      m.favorisBattus++;
+      if(ecart >= 3) m.favorisEcrases++;
+      if(Math.min(coteA, coteB) <= 1.35) m.cotesFaussees++;
+    }
+    if(coteA >= 2 || coteB >= 2){
+      const outsider = coteA > coteB ? 'a' : 'b';
+      if(outsider !== perdant) m.outsidersGagnants++;
+    }
+  }
+  return m;
+}
+
+// Joueurs qui ont déjà perdu par écrasement en étant favoris, au moins deux fois : candidats sérieux au signalement.
+function favorisEcrasesJoueurs(matches){
+  const comptes = {};
+  for(const match of matches){
+    const coteA = Number(match.coteA), coteB = Number(match.coteB);
+    const sA = Number(match.scoreA), sB = Number(match.scoreB);
+    if(!(coteA > 1) || !(coteB > 1) || !Number.isFinite(sA) || !Number.isFinite(sB) || sA === sB) continue;
+    const favori = coteA <= coteB ? match.a : match.b;
+    const perdant = sA > sB ? match.b : match.a;
+    if(normaliser(favori) === normaliser(perdant) && Math.abs(sA - sB) >= 3){
+      const cle = normaliser(perdant);
+      const c = comptes[cle] || (comptes[cle] = { nom: perdant, n: 0, dernier: null });
+      c.n++;
+      if(!c.dernier || String(match.jour) > String(c.dernier.jour)){
+        c.dernier = { jour: match.jour, tournoi: match.tournoi, score: Math.max(sA, sB) + '-' + Math.min(sA, sB) };
+      }
+    }
+  }
+  return Object.keys(comptes).map(function(cle){ return comptes[cle]; })
+    .filter(function(c){ return c.n >= 2; })
+    .sort(function(x, y){ return y.n - x.n; });
+}
+
+/* ---------- Statistiques des paris suivis ---------- */
+function statistiquesParis(paris){
+  const zero = function(){ return { termines: 0, gagnes: 0, mise: 0, retour: 0, reussite: null, rendement: null }; };
+  const total = zero(), gros = zero(), petit = zero();
+  let enCours = 0;
+  for(const p of paris){
+    const mise = lireNombre(p.mise);
+    if(p.statut !== 'gagne' && p.statut !== 'perdu' || !(mise > 0)){ enCours++; continue; }
+    const cible = p.type === 'petite' ? petit : gros;
+    for(const l of [total, cible]){
+      l.termines++;
+      l.mise += mise;
+      if(p.statut === 'gagne'){ l.gagnes++; l.retour += mise * lireNombre(p.cote); }
+    }
+  }
+  for(const l of [total, gros, petit]){
+    l.reussite = l.termines ? l.gagnes / l.termines : null;
+    l.rendement = l.mise ? (l.retour - l.mise) / l.mise : null;
+  }
+  return { total, gros, petit, enCours };
+}
+
+/* ---------- Import et export CSV ---------- */
+const COLONNES_CSV = ['jour', 'tournoi', 'a', 'scoreA', 'b', 'scoreB', 'coteA', 'coteB'];
+const ENTETES_CSV = {
+  'date': 'jour', 'jour': 'jour', 'tournoi': 'tournoi', 'competition': 'tournoi',
+  'joueur a': 'a', 'joueura': 'a', 'score a': 'scoreA', 'scorea': 'scoreA', 'manches a': 'scoreA',
+  'joueur b': 'b', 'joueurb': 'b', 'score b': 'scoreB', 'scoreb': 'scoreB', 'manches b': 'scoreB',
+  'cote a': 'coteA', 'cotea': 'coteA', 'cote b': 'coteB', 'coteb': 'coteB'
+};
+
+function decouperLigne(ligne, delimiteur){
+  const champs = [];
+  let encours = '', entreGuillemets = false;
+  for(let i = 0; i < ligne.length; i++){
+    const c = ligne[i];
+    if(entreGuillemets){
+      if(c === '"'){
+        if(ligne[i + 1] === '"'){ encours += '"'; i++; } else entreGuillemets = false;
+      }else encours += c;
+    }else if(c === '"') entreGuillemets = true;
+    else if(c === delimiteur){ champs.push(encours); encours = ''; }
+    else encours += c;
+  }
+  champs.push(encours);
+  return champs;
+}
+
+// Renvoie { matchs, ignorees }. Lève une erreur si le fichier est vide ou illisible.
+function analyserCSV(texte){
+  const lignes = String(texte).replace(/\ufeff/g, '').replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim() !== '');
+  if(!lignes.length) throw new Error('Le fichier est vide.');
+  const premiere = lignes[0];
+  const delimiteur = (premiere.match(/;/g) || []).length >= (premiere.match(/,/g) || []).length ? ';' : ',';
+  const brut = lignes.map(l => decouperLigne(l, delimiteur));
+  let indices = [0, 1, 2, 3, 4, 5, 6, 7];
+  let debut = 0;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(brut[0][0].trim())){
+    indices = COLONNES_CSV.map(() => -1);
+    brut[0].forEach(function(h, i){
+      const cle = ENTETES_CSV[h.trim().toLowerCase()];
+      if(cle) indices[COLONNES_CSV.indexOf(cle)] = i;
+    });
+    if(indices[0] < 0 || indices[2] < 0 || indices[3] < 0 || indices[4] < 0 || indices[5] < 0){
+      throw new Error('En-têtes non reconnus. Colonnes attendues : date;tournoi;joueur A;score A;joueur B;score B;cote A;cote B.');
+    }
+    debut = 1;
+  }
+  const matchs = [];
+  let ignorees = 0;
+  for(let i = debut; i < brut.length; i++){
+    const v = {};
+    COLONNES_CSV.forEach(function(c, k){ v[c] = (brut[i][indices[k]] ?? '').trim(); });
+    let jour = (v.jour.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+    const francaise = v.jour.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(!jour && francaise) jour = francaise[3] + '-' + francaise[2].padStart(2, '0') + '-' + francaise[1].padStart(2, '0');
+    const sA = Number(v.scoreA), sB = Number(v.scoreB);
+    if(!jour || !v.a || !v.b || v.scoreA === '' || v.scoreB === '' || !Number.isInteger(sA) || !Number.isInteger(sB) || sA < 0 || sB < 0 || sA === sB){ ignorees++; continue; }
+    const coteA = lireNombre(v.coteA), coteB = lireNombre(v.coteB);
+    matchs.push({ jour, tournoi: v.tournoi, a: v.a, scoreA: sA, b: v.b, scoreB: sB, coteA: coteA > 1 ? coteA : undefined, coteB: coteB > 1 ? coteB : undefined });
+  }
+  return { matchs, ignorees };
+}
+
+function exporterCSV(matches){
+  const proteger = function(s){
+    s = String(s ?? '');
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lignes = ['date;tournoi;joueur A;score A;joueur B;score B;cote A;cote B'];
+  for(const m of matches){
+    lignes.push([m.jour, m.tournoi, m.a, m.scoreA, m.b, m.scoreB, m.coteA ?? '', m.coteB ?? ''].map(proteger).join(';'));
+  }
+  return lignes.join('\n');
+}
+
+/* ---------- Données d'exemple (fictives, générées avec une graine fixe) ---------- */
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function simulerMatch(pa, pb, tournoi, jour, hasard, normale, avecResultat, id){
+  const pM = eloProba(pa.force, pb.force);
+  const pBook = Math.min(0.88, Math.max(0.12, pM + normale() * 0.035));
+  const marge = 0.055 + hasard() * 0.02;
+  const m = {
+    id, exemple: true, jour, tournoi, a: pa.nom, b: pb.nom,
+    coteA: arrondi(1 / (pBook * (1 + marge))), coteB: arrondi(1 / ((1 - pBook) * (1 + marge)))
+  };
+  if(avecResultat){
+    let gA = 0, gB = 0;
+    const parManche = 0.5 + (pM - 0.5) * 0.55;
+    while(gA < 3 && gB < 3){
+      if(hasard() < parManche) gA++; else gB++;
+    }
+    m.scoreA = gA;
+    m.scoreB = gB;
+  }
+  return m;
+}
+
+function genererExemple(){
+  const hasard = mulberry32(GRAINE_EXEMPLE);
+  const normale = function(){
+    let u = 0, v = 0;
+    while(u === 0) u = hasard();
+    while(v === 0) v = hasard();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  const joueurs = [
+    { nom: 'M. Sørensen', pays: 'Danemark', force: 1715 },
+    { nom: 'J. Lindqvist', pays: 'Suède', force: 1680 },
+    { nom: 'A. Karimov', pays: 'Ouzbékistan', force: 1640 },
+    { nom: 'L. Beaumont', pays: 'France', force: 1615 },
+    { nom: 'T. Okafor', pays: 'Nigeria', force: 1585 },
+    { nom: 'R. Marchetti', pays: 'Italie', force: 1565 },
+    { nom: 'P. Novotný', pays: 'Tchéquie', force: 1545 },
+    { nom: 'H. Tran', pays: 'Vietnam', force: 1510 },
+    { nom: 'D. Ferreira', pays: 'Portugal', force: 1480 },
+    { nom: 'E. Kovács', pays: 'Hongrie', force: 1440 }
+  ];
+  const tournois = [
+    { nom: 'Open de Brno', debut: -28 },
+    { nom: 'Classic de Doha', debut: -21 },
+    { nom: 'Open de Lyon', debut: -14 },
+    { nom: 'Challenge de Stockholm', debut: -7 }
+  ];
+  const paires = [];
+  for(let i = 0; i < joueurs.length; i++) for(let j = i + 1; j < joueurs.length; j++) paires.push([i, j]);
+  for(let i = paires.length - 1; i > 0; i--){
+    const j = Math.floor(hasard() * (i + 1));
+    [paires[i], paires[j]] = [paires[j], paires[i]];
+  }
+  const historique = [], aVenir = [];
+  tournois.forEach(function(t, index){
+    for(let k = 0; k < 9; k++){
+      const p = paires[index * 9 + k];
+      historique.push(simulerMatch(joueurs[p[0]], joueurs[p[1]], t.nom, decalerJours(t.debut + Math.floor(hasard() * 3)), hasard, normale, true, 'ex-h' + historique.length));
+    }
+  });
+  for(let k = 0; k < 6; k++){
+    const p = paires[36 + k];
+    aVenir.push(simulerMatch(joueurs[p[0]], joueurs[p[1]], 'Masters de Tunis', decalerJours(Math.floor(hasard() * 3)), hasard, normale, false, 'ex-u' + k));
+  }
+  const parJour = function(x, y){ return x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0; };
+  historique.sort(parJour);
+  aVenir.sort(parJour);
+  const pays = {};
+  joueurs.forEach(function(j){ pays[normaliser(j.nom)] = j.pays; });
+  return { historique, aVenir, pays };
+}
+</script>
+
+<script id="application">
+(function(){
+'use strict';
+
+/* ---------- État et stockage ---------- */
+const etat = { exempleVisible: true, historique: [], aVenir: [], paris: [], signalements: [], filtre: 'tout', recherche: '', tournoi: '' };
+const exemple = genererExemple();
+const ONGLETS = ['sunubet', 'signalements', 'pronostics', 'en-direct', 'matchs', 'analyseur', 'suivi', 'methode'];
+let sauvegardePossible = true;
+
+// Mémoire des mouvements de cotes : la première cote vue de chaque match Sunubet, pour détecter les glissements anormaux.
+const CLE_MOUVEMENTS = 'piege-cote-mouvements-v1';
+const DUREE_MOUVEMENTS = 6 * 3600 * 1000;   // on garde les cotes des dernières heures seulement
+const MAX_POINTS_MOUVEMENTS = 24;
+let mouvements = {};
+
+function chargerMouvements(){
+  try{
+    const brut = localStorage.getItem(CLE_MOUVEMENTS);
+    mouvements = brut ? (JSON.parse(brut) || {}) : {};
+    if(typeof mouvements !== 'object' || Array.isArray(mouvements)) mouvements = {};
+  }catch(e){ mouvements = {}; }
+}
+
+// Mémorise les cotes de chaque match (une entrée quand elles changent), purged des codes périmés.
+function enregistrerMouvements(matchs){
+  const t = Date.now();
+  let modifie = false;
+  for(const m of matchs){
+    if(!m.code || !(m.coteA > 1) || !(m.coteB > 1)) continue;
+    const points = mouvements[m.code] || [];
+    const dernier = points[points.length - 1];
+    if(!dernier || Math.abs(dernier.a - m.coteA) > 1e-9 || Math.abs(dernier.b - m.coteB) > 1e-9){
+      points.push({ t: t, a: m.coteA, b: m.coteB });
+      if(points.length > MAX_POINTS_MOUVEMENTS) points.shift();
+      mouvements[m.code] = points;
+      modifie = true;
+    }
+  }
+  for(const code of Object.keys(mouvements)){
+    const points = mouvements[code];
+    if(!Array.isArray(points) || !points.length || points[points.length - 1].t < t - DUREE_MOUVEMENTS){
+      delete mouvements[code];
+      modifie = true;
+    }
+  }
+  if(modifie){
+    try{ localStorage.setItem(CLE_MOUVEMENTS, JSON.stringify(mouvements)); }catch(e){}
+  }
+}
+
+// Contexte passé au détecteur : les signalements de l'utilisateur et la mémoire des cotes.
+function contexteDetection(){
+  return { signalements: etat.signalements, mouvements: mouvements };
+}
+
+function $(selecteur){ return document.querySelector(selecteur); }
+function $$(selecteur){ return Array.prototype.slice.call(document.querySelectorAll(selecteur)); }
+function echapper(s){
+  return String(s ?? '').replace(/[&<>"']/g, function(c){
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function val(selecteur){ return String($(selecteur).value || '').trim(); }
+function message(selecteur, texte, type){
+  const zone = $(selecteur);
+  zone.textContent = texte;
+  zone.className = 'message' + (type ? ' ' + type : '');
+}
+function moyenne(valeurs){
+  return valeurs.length ? valeurs.reduce(function(s, x){ return s + x; }, 0) / valeurs.length : null;
+}
+function classeRendement(r){ return r === null ? 'neutre' : r > 0 ? 'positif' : r < 0 ? 'negatif' : 'neutre'; }
+function nouvelId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function parDate(x, y){ return x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0; }
+function toutHistorique(){
+  return (etat.exempleVisible ? exemple.historique.concat(etat.historique) : etat.historique.slice()).sort(parDate);
+}
+function toutAVenir(){
+  return (etat.exempleVisible ? exemple.aVenir.concat(etat.aVenir) : etat.aVenir.slice()).sort(parDate);
+}
+
+function charger(){
+  let brut = null;
+  try{ brut = localStorage.getItem(CLE_STOCKAGE); }
+  catch(e){ sauvegardePossible = false; return; }
+  if(!brut) return;
+  let donnees;
+  try{ donnees = JSON.parse(brut); }catch(e){ return; }
+  if(!donnees || typeof donnees !== 'object') return;
+  if(typeof donnees.exempleVisible === 'boolean') etat.exempleVisible = donnees.exempleVisible;
+  ['historique', 'aVenir', 'paris', 'signalements'].forEach(function(cle){ if(Array.isArray(donnees[cle])) etat[cle] = donnees[cle]; });
+}
+function sauvegarder(){
+  try{
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ exempleVisible: etat.exempleVisible, historique: etat.historique, aVenir: etat.aVenir, paris: etat.paris, signalements: etat.signalements }));
+  }catch(e){ sauvegardePossible = false; }
+  $('#avertissement-sauvegarde').hidden = sauvegardePossible;
+}
+
+/* ---------- Navigation ---------- */
+function activerOnglet(nom){
+  if(ONGLETS.indexOf(nom) === -1) nom = ONGLETS[0];
+  $$('.onglets button').forEach(function(b){
+    const actif = b.dataset.onglet === nom;
+    b.classList.toggle('actif', actif);
+    b.setAttribute('aria-selected', String(actif));
+  });
+  $$('.panneau').forEach(function(p){ p.classList.toggle('actif', p.id === 'panneau-' + nom); });
+  mettreAJourIndices();   // un panneau masqué n'a pas de largeur : le libellé de ses tableaux se recalcule à l'affichage
+  if(nom === 'en-direct' && !etatDirect.charge && !etatDirect.enCours) chargerDirectsGlobal();
+  if(nom === 'sunubet') demarrerSunubet();
+  if(location.hash !== '#' + nom){
+    try{ history.replaceState(null, '', '#' + nom); }catch(e){}
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Éléments réutilisés ---------- */
+function indicateur(libelle, valeur, detail){
+  return '<div class="indicateur"><div class="valeur">' + valeur + '</div><div class="libelle">' + libelle +
+    (detail ? ' · <b>' + detail + '</b>' : '') + '</div></div>';
+}
+function barre(titre, partGros){
+  return '<div><div class="legende-barre"><span>' + titre + '</span><span>' + pct(partGros) + ' grosse cote · ' +
+    pct(1 - partGros) + ' petite cote</span></div>' +
+    '<div class="barre"><span style="width:' + (partGros * 100).toFixed(2) + '%"></span></div></div>';
+}
+function boutonSupprimer(element, collection){
+  return element.exemple ? '' : '<button type="button" class="bouton discret" data-supprimer="' + collection + ':' + element.id + '">Supprimer</button>';
+}
+
+// Bloc d'alerte : score de suspicion, liste des signaux et seuil de remboursement. Le site ne conseille jamais de pari.
+function verdictSuspicion(m, an){
+  const sus = analyserSuspicion(m, an, contexteDetection());
+  const titres = {
+    sain: sus.score > 0 ? 'Points de vigilance' : 'Aucun signal d\'alerte',
+    surveillance: 'Cote à surveiller',
+    alerte: 'Fausse cote probable'
+  };
+  const textes = {
+    sain: sus.score > 0
+      ? 'Un signal isolé est présent, sans dépasser le seuil de vigilance (' + SEUIL_SUSPICION + ' points). Un seul signal ne prouve rien : le site ne prédit pas les matchs.'
+      : 'Rien d\'anormal détecté à partir des signaux connus (heure, tournoi, classements, signalements). Cela ne garantit rien : le site ne prédit pas les matchs.',
+    surveillance: 'Plusieurs signaux d\'alerte s\'accumulent sur ce match. Vérifiez la forme réelle des joueurs, l\'heure et le tournoi avant toute mise, et gardez en tête qu\'un match peut être vendu.',
+    alerte: 'Cette cote a toutes les allures d\'un piège : les signaux classiques du match vendu sont réunis. Ne vous fiez pas à cette cote : très souvent, ce n\'est pas une aubaine mais un appât.'
+  };
+  const classe = sus.niveau === 'alerte' ? 'alerte' : sus.niveau === 'surveillance' ? 'surveillance' : 'sain';
+  let html = '<div class="verdict ' + classe + '"><h3>' + titres[sus.niveau] + '</h3><p>' + textes[sus.niveau] + '</p>';
+  html += '<p><span class="score-suspicion">Score de suspicion : ' + sus.score + ' / 100</span></p>';
+  if(sus.signaux.length){
+    html += '<ul class="signaux">' + sus.signaux.map(function(t){ return '<li>' + echapper(t) + '</li>'; }).join('') + '</ul>';
+  }else{
+    html += '<p class="petite-cote">Aucun signal relevé : ni match de nuit, ni tournoi mineur, ni joueur déjà signalé, ni contradiction entre le classement et la cote.</p>';
+  }
+  html += '<p class="petite-cote">Pour être remboursé, il faut gagner ' + pct(an.gros.seuil) + ' du temps en misant sur ' + echapper(an.gros.nom) +
+    ' à ' + num(an.gros.cote) + ', ou ' + pct(an.petit.seuil) + ' sur ' + echapper(an.petit.nom) + ' à ' + num(an.petit.cote) +
+    '. Marge du bookmaker sur ce match : ' + pct(an.marge) + '.</p>';
+  if(an.quasiEgal){
+    html += '<p class="petite-cote">Deux cotes sont dites quasi égales quand la plus élevée dépasse l\'autre de moins de ' +
+      Math.round((SEUIL_QUASI_EGAL - 1) * 100) + ' % : le marché ne voit pas de favori net. Sur un tournoi mineur et la nuit, c\'est le terrain des matchs arrangés.</p>';
+  }
+  if(an.formeValide){
+    html += '<p class="petite-cote">Poids de la forme dans l\'estimation : ' + pct(an.poidsForme) + ', le reste vient des cotes.</p>';
+  }else{
+    html += '<p class="petite-cote">Historique insuffisant (au moins ' + MIN_MATCHS_FORME + ' résultats par joueur) : le signal « classement en désaccord avec la cote » reste désactivé.</p>';
+  }
+  if(m.id){
+    html += '<button type="button" class="bouton secondaire" data-signaler="' + echapper(m.id) + '">Signaler ce match</button>';
+  }
+  return html + '</div>';
+}
+
+/* ---------- Onglet Pronostics ---------- */
+function cartePronostic(m, an, historique){
+  const badge = m.exemple ? ' <span class="badge">Exemple</span>' : '';
+  const code = m.code ? ' · <span class="code-sunubet" title="Code du match chez Sunubet"><small>Code</small> ' + echapper(m.code) + '</span>' : '';
+  let html = '<article class="carte"><div class="contexte"><span>' + echapper(m.tournoi || 'Tournoi non renseigné') + code +
+    '</span><span>' + echapper(libelleDate(m.jour)) + badge + '</span></div>';
+  if(!an){
+    return html + '<p class="texte-2">Cotes manquantes ou invalides : indiquez une cote supérieure à 1 pour chaque joueur.</p>' +
+      boutonSupprimer(m, 'aVenir') + '</article>';
+  }
+  const recent = historique.slice().reverse();
+  const direct = confrontations(m.a, m.b, historique);
+  const bloc = function(c){
+    const estGros = c === an.gros;
+    const lettres = forme(c.nom, recent).reverse().map(function(l){ return '<span class="' + l + '">' + l + '</span>'; }).join('');
+    const pays = m.exemple ? exemple.pays[normaliser(c.nom)] : undefined;
+    return '<div class="joueur-bloc' + (estGros ? ' gros' : '') + '"><span class="joueur">' + echapper(c.nom) + '</span>' +
+      (pays ? '<small>' + echapper(pays) + '</small>' : '') +
+      '<span class="forme" aria-label="Derniers résultats, du plus ancien au plus récent">' + (lettres || '—') + '</span>' +
+      '<span class="cote ' + (estGros ? 'grosse' : 'petite') + '">' + num(c.cote) + '</span></div>';
+  };
+  html += '<div class="affiche">' + bloc(an.A) + '<span class="versus">contre</span>' + bloc(an.B) + '</div>';
+  html += '<p class="texte-2">' + (direct.victoiresA + direct.victoiresB
+    ? 'Confrontations enregistrées : ' + echapper(m.a) + ' ' + direct.victoiresA + ' – ' + direct.victoiresB + ' ' + echapper(m.b)
+    : 'Aucune confrontation enregistrée entre ces deux joueurs.') + '</p>';
+  html += barre('Probabilité du marché', an.gros.marche);
+  if(an.formeValide) html += barre('Probabilité estimée par le site', an.gros.proba);
+  return html + verdictSuspicion(m, an) + '</article>';
+}
+
+function rendrePronostics(){
+  const historique = toutHistorique();
+  const classement = notesActuelles(historique);
+  const contexte = contexteDetection();
+  const analyses = toutAVenir().map(function(m){
+    const an = analyserCotes(m, classement.notes, classement.nbMatchs);
+    return { m, an, sus: an ? analyserSuspicion(m, an, contexte) : null };
+  });
+  const avecCotes = analyses.filter(function(x){ return x.an; });
+  const suspects = avecCotes.filter(function(x){ return x.sus.score >= SEUIL_SUSPICION; });
+  const fausses = avecCotes.filter(function(x){ return x.sus.score >= SEUIL_ALERTE; });
+  const margeMoyenne = moyenne(avecCotes.map(function(x){ return x.an.marge; }));
+  $('#kpis-pronostics').innerHTML = [
+    indicateur('Matchs à analyser', analyses.length),
+    indicateur('Cotes suspectes', suspects.length),
+    indicateur('Fausse cote probable', fausses.length),
+    indicateur('Marge moyenne du bookmaker', margeMoyenne === null ? '—' : pct(margeMoyenne))
+  ].join('');
+  const libelles = { tout: 'Tous', suspects: 'Cotes suspectes', fausses: 'Fausse cote probable' };
+  $$('#panneau-pronostics .puce').forEach(function(b){
+    const f = b.dataset.filtre;
+    const n = f === 'tout' ? analyses.length : f === 'suspects' ? suspects.length : fausses.length;
+    b.textContent = libelles[f] + ' (' + n + ')';
+    b.classList.toggle('actif', f === etat.filtre);
+  });
+  const seuilFiltre = etat.filtre === 'suspects' ? SEUIL_SUSPICION : SEUIL_ALERTE;
+  const visibles = analyses.filter(function(x){
+    if(etat.filtre === 'tout') return true;
+    return x.sus && x.sus.score >= seuilFiltre;
+  });
+  $('#liste-pronostics').innerHTML = visibles.length
+    ? visibles.map(function(x){ return cartePronostic(x.m, x.an, historique); }).join('')
+    : '<div class="vide">' + (analyses.length ? 'Aucun match ne correspond à ce filtre.'
+      : 'Aucun match à analyser. Ajoutez un match avec les cotes de votre bookmaker, ou réaffichez les données d\'exemple.') + '</div>';
+}
+
+/* ---------- Onglet Matchs récents ---------- */
+function ligneMarqueur(nom, n, total){
+  return '<tr><td>' + nom + '</td><td class="num">' + n + '</td><td class="num">' + (total ? pct(n / total) : '—') + '</td></tr>';
+}
+
+function rendreMatchs(){
+  const historique = toutHistorique();
+  const recent = historique.slice().reverse();
+  const tournois = [];
+  recent.forEach(function(m){ const t = m.tournoi || 'Sans tournoi'; if(tournois.indexOf(t) === -1) tournois.push(t); });
+  tournois.sort(function(a, b){ return a.localeCompare(b, 'fr'); });
+  if(etat.tournoi && tournois.indexOf(etat.tournoi) === -1) etat.tournoi = '';
+  $('#filtre-tournoi').innerHTML = '<option value="">Tous les tournois</option>' + tournois.map(function(t){
+    return '<option value="' + echapper(t) + '"' + (t === etat.tournoi ? ' selected' : '') + '>' + echapper(t) + '</option>';
+  }).join('');
+  const recherche = etat.recherche.toLowerCase();
+  const visibles = recent.filter(function(m){
+    if(etat.tournoi && (m.tournoi || 'Sans tournoi') !== etat.tournoi) return false;
+    return !recherche || (m.a + ' ' + m.b + ' ' + (m.tournoi || '')).toLowerCase().indexOf(recherche) !== -1;
+  });
+  $('#corps-matchs').innerHTML = visibles.map(function(m){
+    const gagneA = Number(m.scoreA) > Number(m.scoreB);
+    const cotes = m.coteA > 1 && m.coteB > 1 ? num(m.coteA) + ' / ' + num(m.coteB) : '—';
+    return '<tr><td>' + echapper(libelleDate(m.jour)) + (m.exemple ? ' <span class="badge">Exemple</span>' : '') + '</td>' +
+      '<td>' + echapper(m.tournoi || '—') + '</td>' +
+      '<td class="' + (gagneA ? 'vainqueur' : '') + '">' + echapper(m.a) + '</td>' +
+      '<td class="num">' + Number(m.scoreA) + ' – ' + Number(m.scoreB) + '</td>' +
+      '<td class="' + (gagneA ? '' : 'vainqueur') + '">' + echapper(m.b) + '</td>' +
+      '<td class="num">' + cotes + '</td>' +
+      '<td>' + boutonSupprimer(m, 'historique') + '</td></tr>';
+  }).join('') || '<tr><td colspan="7">Aucun match ne correspond à cette recherche.</td></tr>';
+  const nbExemple = historique.filter(function(m){ return m.exemple; }).length;
+  $('#resume-matchs').innerHTML = '<strong>' + visibles.length + '</strong> match(s) affiché(s) sur ' + historique.length +
+    (nbExemple ? ', dont ' + nbExemple + ' matchs d\'exemple fictifs' : '') + '.';
+  const mk = marqueursVendus(historique);
+  $('#corps-marqueurs').innerHTML = mk.total
+    ? ligneMarqueur('Matchs avec les deux cotes connues', mk.total, mk.total) +
+      ligneMarqueur('Favoris battus', mk.favorisBattus, mk.total) +
+      ligneMarqueur('Favoris battus par écrasement (écart de 3 manches ou plus)', mk.favorisEcrases, mk.total) +
+      ligneMarqueur('Favoris très courts (cote à 1,35 ou moins) battus', mk.cotesFaussees, mk.total) +
+      ligneMarqueur('Outsiders (cote à 2 ou plus) qui ont gagné', mk.outsidersGagnants, mk.total)
+    : '<tr><td colspan="3">Aucun match passé avec deux cotes connues : ajoutez les cotes aux résultats pour alimenter les marqueurs.</td></tr>';
+  const suspects = favorisEcrasesJoueurs(historique);
+  $('#corps-suspects').innerHTML = suspects.length
+    ? suspects.map(function(c){
+      return '<tr><td>' + echapper(c.nom) + '</td><td class="num">' + c.n + '</td><td>' +
+        (c.dernier ? echapper(libelleDate(c.dernier.jour) + ' · ' + (c.dernier.tournoi || 'tournoi non renseigné') + ' · défaite ' + c.dernier.score) : '—') + '</td></tr>';
+    }).join('')
+    : '<tr><td colspan="3">Aucun joueur n\'a perdu par écrasement en étant favori deux fois ou plus (ou les cotes ne sont pas enregistrées).</td></tr>';
+  mettreAJourIndices();
+}
+
+/* ---------- Onglet En direct (scores temps réel, source publique non officielle) ---------- */
+const BASE_DIRECT = 'https://api.sofascore.com/api/v1/';
+const RELAIS_DIRECT = [
+  function(u){ return u; },
+  function(u){ return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+  function(u){ return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); }
+];
+let relaisFiableDirect = 0;
+const etatDirect = { charge: false, mode: 'global', joueur: null, candidats: [], directs: [], evenements: null, enCours: false };
+
+// Interroge la source en direct, puis via des relais publics si l'accès direct est bloqué.
+async function requeteDirecte(chemin){
+  const url = BASE_DIRECT + chemin;
+  const ordre = [];
+  for(let i = 0; i < RELAIS_DIRECT.length; i++) ordre.push((relaisFiableDirect + i) % RELAIS_DIRECT.length);
+  let derniereErreur = null;
+  for(const index of ordre){
+    const controleur = new AbortController();
+    const minuteur = setTimeout(function(){ controleur.abort(); }, 8000);
+    try{
+      const reponse = await fetch(RELAIS_DIRECT[index](url), { signal: controleur.signal, headers: { 'Accept': 'application/json' } });
+      clearTimeout(minuteur);
+      if(!reponse.ok) throw new Error('HTTP ' + reponse.status);
+      const donnees = await reponse.json();
+      relaisFiableDirect = index;
+      return donnees;
+    }catch(e){
+      clearTimeout(minuteur);
+      derniereErreur = e;
+    }
+  }
+  throw derniereErreur || new Error('source indisponible');
+}
+
+// Extrait les joueurs d'une réponse de recherche (un joueur individuel y est modélisé comme une équipe).
+function candidatsTennisTable(donnees){
+  const liste = Array.isArray(donnees && donnees.results) ? donnees.results : (Array.isArray(donnees) ? donnees : []);
+  const dejaVu = {};
+  const candidats = [];
+  for(const r of liste){
+    const c = r ? (r.team || (r.entity && r.entity.team) || r.player || (r.entity && r.entity.player)) : null;
+    if(!c || c.id === undefined || c.id === null || !c.name) continue;
+    if(dejaVu[c.id]) continue;
+    dejaVu[c.id] = true;
+    const sport = String((c.sport && (c.sport.slug || c.sport.name)) || '').toLowerCase();
+    candidats.push({ id: c.id, name: c.name, pays: (c.country && c.country.name) || '', estTT: sport.indexOf('table') !== -1 });
+  }
+  candidats.sort(function(a, b){ return (b.estTT ? 1 : 0) - (a.estTT ? 1 : 0); });
+  return candidats;
+}
+
+function libelleStatutDirect(ev){
+  const s = (ev && ev.status) || {};
+  const brut = String(s.description || '').toLowerCase();
+  const dico = { 'first set': 'Manche 1', 'second set': 'Manche 2', 'third set': 'Manche 3', 'fourth set': 'Manche 4', 'fifth set': 'Manche 5', 'sixth set': 'Manche 6', 'seventh set': 'Manche 7', 'ended': 'Terminé', 'cancelled': 'Annulé', 'postponed': 'Reporté', 'interrupted': 'Interrompu', 'awaiting updates': 'En attente', 'start delayed': 'Départ retardé', 'walkover': 'Forfait' };
+  const setNum = brut.match(/^set\s*(\d+)/);
+  if(s.type === 'inprogress') return setNum ? 'Manche ' + setNum[1] : (dico[brut] || 'En cours');
+  if(s.type === 'finished') return 'Terminé';
+  if(s.type === 'notstarted') return 'À venir';
+  return dico[brut] || (s.description || 'Statut inconnu');
+}
+
+function heureDirecte(ev){
+  const t = Number(ev && ev.startTimestamp);
+  if(!Number.isFinite(t) || t <= 0) return '';
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ' +
+    d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function nomTournoiDirect(ev){
+  const t = ev && ev.tournament;
+  return (t && ((t.uniqueTournament && t.uniqueTournament.name) || t.name)) || 'Tournoi non renseigné';
+}
+
+function carteEvenementDirect(ev){
+  const dom = (ev && ev.homeTeam && ev.homeTeam.name) || 'Joueur A';
+  const ext = (ev && ev.awayTeam && ev.awayTeam.name) || 'Joueur B';
+  const typeStatut = ev && ev.status && ev.status.type;
+  const enCours = typeStatut === 'inprogress';
+  const fini = typeStatut === 'finished';
+  const vainqueur = Number(ev && ev.winnerCode);
+  const bloc = function(nom, score, code){
+    const s = Number(score && score.current);
+    return '<div class="joueur-bloc' + (fini && vainqueur === code ? ' gros' : '') + '"><span class="joueur">' + echapper(nom) + '</span>' +
+      (Number.isFinite(s) ? '<span class="score-live">' + s + '</span>' : '') + '</div>';
+  };
+  const periodes = [];
+  for(let i = 1; i <= 7; i++){
+    const pd = Number(ev && ev.homeScore && ev.homeScore['period' + i]);
+    const pe = Number(ev && ev.awayScore && ev.awayScore['period' + i]);
+    if(Number.isFinite(pd) && Number.isFinite(pe)) periodes.push(pd + ' – ' + pe);
+  }
+  const badge = enCours
+    ? '<span class="badge-direct"><span class="pastille" aria-hidden="true"></span>En direct · ' + echapper(libelleStatutDirect(ev)) + '</span>'
+    : '<span class="badge">' + echapper(libelleStatutDirect(ev)) + (heureDirecte(ev) ? ' · ' + echapper(heureDirecte(ev)) : '') + '</span>';
+  return '<article class="carte"><div class="contexte"><span>' + echapper(nomTournoiDirect(ev)) + '</span><span>' + badge + '</span></div>' +
+    '<div class="affiche">' + bloc(dom, ev && ev.homeScore, 1) + '<span class="versus">contre</span>' + bloc(ext, ev && ev.awayScore, 2) + '</div>' +
+    (periodes.length ? '<p class="texte-2">Manches : ' + periodes.join(', ') + '.</p>' : '') +
+    '</article>';
+}
+
+function sectionDirecte(titre, liste, texteVide){
+  return '<h3 class="sous-titre-panneau">' + titre + '</h3>' +
+    (liste.length ? '<div class="cartes">' + liste.map(carteEvenementDirect).join('') + '</div>' : '<div class="vide">' + texteVide + '</div>');
+}
+
+function rendreDirect(){
+  const morceaux = [];
+  if(etatDirect.candidats.length > 1){
+    morceaux.push('<div class="candidats" role="group" aria-label="Joueurs correspondant à la recherche">' +
+      etatDirect.candidats.map(function(c){
+        return '<button type="button" class="puce' + (etatDirect.joueur && String(etatDirect.joueur.id) === String(c.id) ? ' actif' : '') +
+          '" data-candidat="' + echapper(c.id) + '">' + echapper(c.name) + (c.pays ? ' <small>(' + echapper(c.pays) + ')</small>' : '') + '</button>';
+      }).join('') + '</div>');
+  }
+  if(etatDirect.mode === 'joueur' && etatDirect.joueur){
+    const ev = etatDirect.evenements || { enCours: [], aVenir: [], termines: [] };
+    morceaux.push('<p><button type="button" class="puce" data-retour-global>&larr; Tous les matchs en direct</button></p>');
+    morceaux.push('<h3 class="sous-titre-panneau">' + echapper(etatDirect.joueur.name) + (etatDirect.joueur.pays ? ' <small>(' + echapper(etatDirect.joueur.pays) + ')</small>' : '') + '</h3>');
+    morceaux.push(sectionDirecte('Matchs en cours', ev.enCours, 'Aucun match en cours pour ce joueur.'));
+    morceaux.push(sectionDirecte('Matchs à venir', ev.aVenir, 'Aucun match à venir trouvé pour ce joueur.'));
+    morceaux.push(sectionDirecte('Derniers résultats', ev.termines, 'Aucun résultat récent trouvé pour ce joueur.'));
+    morceaux.push('<p class="texte-2">La source en direct ne publie pas de cotes : pour vérifier les alertes, recopiez les cotes du match dans l\'onglet Pronostics ou l\'Analyseur.</p>');
+  }else if(etatDirect.mode === 'choix'){
+    morceaux.push('<div class="vide">Plusieurs joueurs correspondent à ce nom : cliquez sur le bon joueur ci-dessus.</div>');
+  }else{
+    morceaux.push('<h3 class="sous-titre-panneau">Tous les matchs de tennis de table en direct</h3>');
+    morceaux.push(etatDirect.directs.length
+      ? '<div class="cartes">' + etatDirect.directs.map(carteEvenementDirect).join('') + '</div>'
+      : '<div class="vide">Aucun match en cours pour le moment. Tapez le nom d\'un joueur pour voir ses matchs à venir et ses derniers résultats.</div>');
+  }
+  $('#resultat-direct').innerHTML = morceaux.join('');
+}
+
+async function chercherJoueurDirect(nom){
+  if(etatDirect.enCours) return;
+  const requete = String(nom || '').trim();
+  if(requete.length < 2){ message('#message-direct', 'Tapez au moins deux caractères du nom du joueur.', 'erreur'); return; }
+  etatDirect.enCours = true;
+  message('#message-direct', 'Recherche de « ' + requete + ' »…');
+  try{
+    const donnees = await requeteDirecte('search/all?q=' + encodeURIComponent(requete));
+    const candidats = candidatsTennisTable(donnees).slice(0, 6);
+    if(!candidats.length){
+      etatDirect.candidats = [];
+      etatDirect.joueur = null;
+      etatDirect.mode = 'global';
+      message('#message-direct', 'Aucun joueur trouvé pour « ' + requete + ' ». Vérifiez l\'orthographe : la source utilise les noms officiels (par exemple « Félix Lebrun » ou « Wang Chuqin »).', 'erreur');
+      rendreDirect();
+      return;
+    }
+    etatDirect.candidats = candidats;
+    message('#message-direct', '');
+    if(candidats.length === 1) await selectionnerJoueurDirect(candidats[0].id);
+    else{ etatDirect.joueur = null; etatDirect.mode = 'choix'; rendreDirect(); }
+  }catch(e){
+    message('#message-direct', 'La source des scores est momentanément indisponible (réseau ou protection anti-robot). Réessayez dans un instant : le reste du site fonctionne normalement.', 'erreur');
+  }finally{ etatDirect.enCours = false; }
+}
+
+async function selectionnerJoueurDirect(id){
+  const joueur = etatDirect.candidats.find(function(c){ return String(c.id) === String(id); }) || { id: id, name: 'Joueur', pays: '' };
+  etatDirect.enCours = true;
+  message('#message-direct', 'Chargement des matchs de ' + joueur.name + '…');
+  $('#resultat-direct').innerHTML = '<div class="vide">Chargement…</div>';
+  const resultats = await Promise.allSettled([
+    requeteDirecte('team/' + joueur.id + '/events/live/0'),
+    requeteDirecte('team/' + joueur.id + '/events/next/0'),
+    requeteDirecte('team/' + joueur.id + '/events/last/0')
+  ]);
+  const evenements = function(r){ return r.status === 'fulfilled' && r.value && Array.isArray(r.value.events) ? r.value.events : []; };
+  const enCours = evenements(resultats[0]);
+  const aVenir = evenements(resultats[1]).sort(function(a, b){ return Number(a.startTimestamp || 0) - Number(b.startTimestamp || 0); });
+  const termines = evenements(resultats[2]).sort(function(a, b){ return Number(b.startTimestamp || 0) - Number(a.startTimestamp || 0); }).slice(0, 6);
+  etatDirect.joueur = joueur;
+  etatDirect.mode = 'joueur';
+  etatDirect.evenements = { enCours: enCours, aVenir: aVenir, termines: termines };
+  $('#actualiser-direct').hidden = false;
+  const echecs = resultats.filter(function(r){ return r.status !== 'fulfilled'; }).length;
+  if(echecs === 3){
+    message('#message-direct', 'Impossible de joindre la source des scores pour le moment (réseau ou protection anti-robot). Réessayez avec le bouton Actualiser : le reste du site fonctionne normalement.', 'erreur');
+  }else if(!enCours.length && !aVenir.length && !termines.length){
+    message('#message-direct', 'Aucun match trouvé pour ce joueur : ni en cours, ni à venir, ni récent.', 'erreur');
+  }else{
+    message('#message-direct', '');
+  }
+  rendreDirect();
+  etatDirect.enCours = false;
+}
+
+async function chargerDirectsGlobal(){
+  if(etatDirect.enCours) return;
+  etatDirect.enCours = true;
+  etatDirect.mode = 'global';
+  etatDirect.joueur = null;
+  etatDirect.candidats = [];
+  $('#actualiser-direct').hidden = true;
+  message('#message-direct', 'Chargement des matchs en direct…');
+  $('#resultat-direct').innerHTML = '<div class="vide">Chargement…</div>';
+  try{
+    const donnees = await requeteDirecte('sport/table-tennis/events/live/0');
+    etatDirect.directs = (donnees && Array.isArray(donnees.events) ? donnees.events : [])
+      .sort(function(a, b){ return Number(a.startTimestamp || 0) - Number(b.startTimestamp || 0); });
+    etatDirect.charge = true;
+    message('#message-direct', etatDirect.directs.length ? '' : 'La source ne signale aucun match en cours pour le moment.');
+    rendreDirect();
+  }catch(e){
+    $('#resultat-direct').innerHTML = '';
+    message('#message-direct', 'Impossible de joindre la source des scores pour le moment (réseau ou protection anti-robot). Réessayez dans un instant : le reste du site fonctionne normalement.', 'erreur');
+  }finally{ etatDirect.enCours = false; }
+}
+
+function rafraichirDirect(){
+  if(etatDirect.mode === 'joueur' && etatDirect.joueur) selectionnerJoueurDirect(etatDirect.joueur.id);
+  else chargerDirectsGlobal();
+}
+
+/* ---------- Onglet Sunubet : matchs, codes et cotes récupérés automatiquement ---------- */
+const BASE_SUNUBET = 'https://hg-event-api-prod.sporty-tech.net/api/';
+// Point d'entrée « tennis de table » de l'API publique Sunubet (plateforme SportyTech) et l'en-tête opérateur attendu.
+const ENTREE_SUNUBET = 113;
+const CATS_SUNUBET_SECOURS = [47857, 49102]; // International (TT Cup, TT Elite Series) + République tchèque (Czech Liga Pro)
+const LONGUEUR_SUNUBET = 40;
+const PERIODE_SUNUBET = 45000;               // actualisation automatique des cotes (45 s)
+const etatSunubet = { charge: false, enCours: false, direct: [], aVenir: [], recherche: '', filtre: 'tout' };
+
+// Requête vers la source Sunubet : l'en-tête opérateur déclenche une prévérification CORS, autorisée par la source.
+async function requeteSunubet(chemin){
+  const controleur = new AbortController();
+  const minuteur = setTimeout(function(){ controleur.abort(); }, 9000);
+  try{
+    const reponse = await fetch(BASE_SUNUBET + chemin, {
+      signal: controleur.signal,
+      headers: { 'Accept': 'application/json', 'Honore-Operator': 'sunubet' }
+    });
+    if(!reponse.ok) throw new Error('HTTP ' + reponse.status);
+    return await reponse.json();
+  }finally{ clearTimeout(minuteur); }
+}
+
+// Cotes « Résultat du match » (1 / 2) d'un événement, avant-match comme en direct : on repère le marché par son nom.
+function cotesResultatSunubet(ev){
+  for(const b of (ev && ev.eventBetTypes) || []){
+    if(String(b && b.name || '').toLowerCase() !== 'résultat du match') continue;
+    const un = (b.eventBetTypeItems || []).find(function(i){ return i && i.shortName === '1' && Number(i.odds) > 1; });
+    const deux = (b.eventBetTypeItems || []).find(function(i){ return i && i.shortName === '2' && Number(i.odds) > 1; });
+    if(un && deux) return { coteA: Number(un.odds), coteB: Number(deux.odds) };
+  }
+  return null;
+}
+
+function heureSunubet(debut){
+  const d = new Date(debut);
+  if(!debut || isNaN(d)) return 'À venir';
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' à ' +
+    d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Convertit un événement Sunubet en match analysable par le site (code de pari inclus).
+function convertirSunubet(ev, direct){
+  if(!ev || ev.displayId === undefined || ev.displayId === null) return null;
+  const cotes = cotesResultatSunubet(ev);
+  if(!cotes) return null;
+  const numManche = Number((String(ev.stateDetails || '').match(/Period(\d+)/) || [])[1]);
+  const manches = [], enCours = [];
+  let setsA = 0, setsB = 0;
+  for(const s of ev.scores || []){
+    const pa = Number(s && s.homeTeamScore), pb = Number(s && s.awayTeamScore);
+    const n = Number((String((s && s.type) || '').match(/(\d+)/) || [])[1]);
+    if(!Number.isFinite(pa) || !Number.isFinite(pb)) continue;
+    if(direct && numManche && n === numManche) enCours.push(pa + '–' + pb);   // manche en cours de jeu
+    else{
+      manches.push(pa + '–' + pb);
+      if(pa > pb) setsA++; else if(pb > pa) setsB++;
+    }
+  }
+  const cats = Array.isArray(ev.categories) && ev.categories.length ? String(ev.categories[0]) : 'Sunubet';
+  return {
+    id: 'sun-' + ev.id,
+    code: String(ev.displayId),
+    a: ev.homeTeamName || 'Joueur A',
+    b: ev.awayTeamName || 'Joueur B',
+    coteA: cotes.coteA, coteB: cotes.coteB,
+    tournoi: cats,
+    debut: String(ev.expectedStart || ''),
+    direct: !!direct,
+    etat: String(ev.stateDetails || ''),
+    manches, enCours, setsA, setsB
+  };
+}
+
+// Charge les matchs en direct et à venir de tennis de table chez Sunubet, avec leurs cotes.
+async function chargerSunubet(silencieux){
+  if(etatSunubet.enCours) return;
+  etatSunubet.enCours = true;
+  if(!silencieux){
+    message('#message-sunubet', 'Chargement des matchs Sunubet et de leurs cotes…');
+    $('#resultat-sunubet').innerHTML = '<div class="vide">Chargement…</div>';
+  }
+  try{
+    // Catégories de tennis de table (TT Cup, TT Elite, Czech Liga Pro…), avec une liste de secours figée.
+    let cats = CATS_SUNUBET_SECOURS;
+    try{
+      const liste = await requeteSunubet('eventcategories/' + ENTREE_SUNUBET + '?l=fr');
+      if(Array.isArray(liste) && liste.length) cats = liste.map(function(c){ return c.id; }).slice(0, 6);
+    }catch(e){}
+    const promesses = cats.map(function(c){
+      return requeteSunubet('events?eventCategoryIds=' + c + '&offset=0&length=' + LONGUEUR_SUNUBET + '&fetchEventBetTypesMode=2&l=fr');
+    });
+    promesses.push(requeteSunubet('events/sports/live?eventCategoriesIds=' + ENTREE_SUNUBET));
+    const reponses = await Promise.allSettled(promesses);
+    const vus = {};
+    let direct = [], aVenir = [], echecs = 0;
+    const live = reponses[reponses.length - 1];
+    if(live.status === 'fulfilled' && Array.isArray(live.value)){
+      for(const ev of live.value){
+        const m = convertirSunubet(ev, true);
+        if(m){ vus[m.id] = true; direct.push(m); }
+      }
+    }else echecs++;
+    for(let i = 0; i < reponses.length - 1; i++){
+      const r = reponses[i];
+      if(r.status !== 'fulfilled' || !Array.isArray(r.value)){ echecs++; continue; }
+      for(const ev of r.value){
+        const m = convertirSunubet(ev, false);
+        if(m && !vus[m.id]){ vus[m.id] = true; aVenir.push(m); }
+      }
+    }
+    const parDebut = function(a, b){ return String(a.debut).localeCompare(String(b.debut)); };
+    direct.sort(parDebut);
+    aVenir.sort(parDebut);
+    etatSunubet.direct = direct;
+    etatSunubet.aVenir = aVenir;
+    etatSunubet.charge = true;
+    // Chaque actualisation nourrit la mémoire des cotes : c'est elle qui permet de repérer les glissements anormaux.
+    enregistrerMouvements(direct.concat(aVenir));
+    if(echecs === reponses.length){
+      message('#message-sunubet', 'Sunubet est momentanément indisponible (réseau ou blocage). Réessayez avec « Actualiser les cotes » : le reste du site fonctionne normalement.', 'erreur');
+    }else if(echecs){
+      message('#message-sunubet', 'Certaines catégories n\'ont pas répondu : la liste peut être incomplète.', 'erreur');
+    }else{
+      message('#message-sunubet', '');
+    }
+  }catch(e){
+    message('#message-sunubet', 'Impossible de joindre Sunubet pour le moment. Réessayez avec « Actualiser les cotes » : le reste du site fonctionne normalement.', 'erreur');
+  }finally{
+    etatSunubet.enCours = false;
+    rendreSunubet();
+  }
+}
+
+function demarrerSunubet(){
+  if(etatSunubet.enCours) return;
+  // Premier affichage : chargement annoncé ; ensuite : simple actualisation silencieuse des cotes.
+  chargerSunubet(etatSunubet.charge);
+}
+
+function carteSunubet(m, an){
+  const badge = m.direct
+    ? '<span class="badge-direct"><span class="pastille" aria-hidden="true"></span>En direct · ' + echapper(libelleEtatSunubet(m)) + '</span>'
+    : '<span class="badge">' + echapper(libelleEtatSunubet(m)) + '</span>';
+  let html = '<article class="carte"><div class="contexte"><span>' + echapper(m.tournoi) + '</span>' +
+    '<span><span class="code-sunubet" title="Code du match chez Sunubet"><small>Code</small> ' + echapper(m.code) + '</span> ' + badge + '</span></div>';
+  const bloc = function(c){
+    const estGros = c === an.gros;
+    return '<div class="joueur-bloc' + (estGros ? ' gros' : '') + '"><span class="joueur">' + echapper(c.nom) + '</span>' +
+      '<span class="cote ' + (estGros ? 'grosse' : 'petite') + '">' + num(c.cote) + '</span></div>';
+  };
+  html += '<div class="affiche">' + bloc(an.A) + '<span class="versus">contre</span>' + bloc(an.B) + '</div>';
+  if(m.direct && (m.manches.length || m.enCours.length)){
+    const details = [];
+    if(m.setsA || m.setsB) details.push('Sets ' + m.setsA + '–' + m.setsB);
+    if(m.manches.length) details.push('Manches : ' + m.manches.join(', '));
+    if(m.enCours.length) details.push('Manche en cours : ' + m.enCours.join(', '));
+    html += '<p class="texte-2">' + details.join(' · ') + '.</p>';
+  }
+  html += barre('Probabilité du marché', an.gros.marche);
+  html += verdictSuspicion(m, an);
+  return html + '</article>';
+}
+
+function libelleEtatSunubet(m){
+  if(!m.direct) return heureSunubet(m.debut);
+  const n = String(m.etat || '').match(/Period(\d+)/);
+  return n ? 'Manche ' + n[1] : 'En cours';
+}
+
+function rendreSunubet(){
+  const classement = notesActuelles(toutHistorique());
+  const contexte = contexteDetection();
+  const ensemble = etatSunubet.direct.concat(etatSunubet.aVenir);
+  const analyses = ensemble.map(function(m){
+    const an = analyserCotes(m, classement.notes, classement.nbMatchs);
+    return { m, an, sus: an ? analyserSuspicion(m, an, contexte) : null };
+  });
+  const avecCotes = analyses.filter(function(x){ return x.an; });
+  const suspects = avecCotes.filter(function(x){ return x.sus.score >= SEUIL_SUSPICION; });
+  const fausses = avecCotes.filter(function(x){ return x.sus.score >= SEUIL_ALERTE; });
+  const recherche = etatSunubet.recherche.toLowerCase();
+  const visibles = analyses.filter(function(x){
+    if(recherche && (x.m.a + ' ' + x.m.b).toLowerCase().indexOf(recherche) === -1) return false;
+    if(etatSunubet.filtre === 'direct') return x.m.direct;
+    if(etatSunubet.filtre === 'suspects') return x.sus && x.sus.score >= SEUIL_SUSPICION;
+    if(etatSunubet.filtre === 'fausses') return x.sus && x.sus.score >= SEUIL_ALERTE;
+    return true;
+  });
+  const visiblesDirect = visibles.filter(function(x){ return x.m.direct; });
+  const visiblesAVenir = visibles.filter(function(x){ return !x.m.direct; });
+  $('#kpis-sunubet').innerHTML = [
+    indicateur('Matchs en direct', etatSunubet.direct.length),
+    indicateur('Matchs à venir', etatSunubet.aVenir.length),
+    indicateur('Cotes suspectes', suspects.length),
+    indicateur('Fausse cote probable', fausses.length)
+  ].join('');
+  $('#tout-sunubet').hidden = !etatSunubet.recherche;
+  const libelles = { tout: 'Tous', suspects: 'Cotes suspectes', fausses: 'Fausse cote probable', direct: 'En direct' };
+  $$('#panneau-sunubet .puce').forEach(function(b){
+    const f = b.dataset.filtreSunubet;
+    const n = f === 'tout' ? analyses.length : f === 'direct' ? etatSunubet.direct.length : f === 'suspects' ? suspects.length : fausses.length;
+    b.textContent = libelles[f] + ' (' + n + ')';
+    b.classList.toggle('actif', f === etatSunubet.filtre);
+  });
+  const morceaux = [];
+  if(recherche) morceaux.push('<p><button type="button" class="puce" data-retour-sunubet>&larr; Effacer la recherche « ' + echapper(etatSunubet.recherche) + ' »</button></p>');
+  const parScore = function(a, b){ return b.sus.score - a.sus.score; };
+  const alertes = fausses.slice().sort(parScore).slice(0, 6);
+  if(alertes.length){
+    morceaux.push('<p class="regle"><strong>Fausses cotes probables (pièges à éviter) :</strong> ' + alertes.map(function(x){
+      return 'code <span class="code-sunubet"><small>Code</small> ' + echapper(x.m.code) + '</span> — ' + echapper(x.an.gros.nom) + ' à ' + num(x.an.gros.cote) + ' (suspicion ' + x.sus.score + '/100)';
+    }).join(' · ') + '.</p>');
+  }
+  const section = function(titre, liste, vide){
+    morceaux.push('<h3 class="sous-titre-panneau">' + titre + '</h3>');
+    morceaux.push(liste.length ? '<div class="cartes">' + liste.map(function(x){ return carteSunubet(x.m, x.an); }).join('') + '</div>' : '<div class="vide">' + vide + '</div>');
+  };
+  section('En direct sur Sunubet' + (recherche ? ' — « ' + echapper(etatSunubet.recherche) + ' »' : ''), visiblesDirect,
+    etatSunubet.charge ? 'Aucun match en direct' + (recherche ? ' pour cette recherche' : ' sur Sunubet pour le moment.') + '.' : 'Chargement…');
+  section('Matchs à venir' + (recherche ? ' — « ' + echapper(etatSunubet.recherche) + ' »' : ''), visiblesAVenir,
+    etatSunubet.charge ? 'Aucun match à venir' + (recherche ? ' pour cette recherche' : '') + '.' : 'Chargement…');
+  $('#resultat-sunubet').innerHTML = morceaux.join('');
+  mettreAJourIndices();
+}
+
+/* ---------- Onglet Analyseur ---------- */
+function rendreAnalyseur(){
+  const zone = $('#resultat-analyseur');
+  const brutA = val('#a-cotea'), brutB = val('#a-coteb');
+  message('#message-analyseur', '');
+  if(brutA === '' && brutB === ''){
+    zone.innerHTML = '<div class="vide">Saisissez les deux cotes du match pour obtenir l\'analyse.</div>';
+    return;
+  }
+  const coteA = lireNombre(brutA), coteB = lireNombre(brutB);
+  if(!(coteA > 1) || !(coteB > 1)){
+    zone.innerHTML = '';
+    message('#message-analyseur', 'Chaque cote doit être un nombre supérieur à 1, par exemple 1,80.', 'erreur');
+    return;
+  }
+  const classement = notesActuelles(toutHistorique());
+  const matchAnalyse = { a: val('#a-a') || 'Joueur A', b: val('#a-b') || 'Joueur B', coteA, coteB };
+  const an = analyserCotes(matchAnalyse, classement.notes, classement.nbMatchs);
+  const colonne = function(c){
+    const estGros = c === an.gros;
+    const valeur = c.proba * c.cote - 1;
+    return '<div class="colonne' + (estGros ? ' grosse' : '') + '"><h3>' + echapper(c.nom) + '</h3>' +
+      '<p class="texte-2">' + (estGros ? 'Grosse cote' : 'Petite cote') + '</p>' +
+      '<dl><dt>Cote</dt><dd>' + num(c.cote) + '</dd>' +
+      '<dt>Remboursé si victoire dans</dt><dd>' + pct(c.seuil) + ' des cas</dd>' +
+      '<dt>Probabilité du marché</dt><dd>' + pct(c.marche) + '</dd>' +
+      '<dt>Probabilité de forme (Elo)</dt><dd>' + (c.elo === null ? '—' : pct(c.elo)) + '</dd>' +
+      '<dt>Valeur estimée</dt><dd class="' + classeRendement(valeur) + '">' + signe(valeur) + '</dd></dl></div>';
+  };
+  let html = '<div class="resultat"><div class="duo">' + colonne(an.A) + colonne(an.B) + '</div>';
+  html += '<p class="texte-2">Marge du bookmaker : <strong>' + pct(an.marge) + '</strong>. Les probabilités implicites des deux cotes totalisent ' +
+    pct(1 + an.marge) + ' : c\'est la part prélevée sur le match.</p>';
+  html += barre('Probabilité du marché', an.gros.marche);
+  if(an.formeValide) html += barre('Probabilité estimée par le site', an.gros.proba);
+  html += verdictSuspicion(matchAnalyse, an);
+  if(!an.formeValide){
+    html += '<p class="texte-2">Ces joueurs n\'ont pas assez de résultats enregistrés (il en faut au moins ' + MIN_MATCHS_FORME +
+      ' chacun) : l\'estimation repose uniquement sur les cotes. Ajoutez leurs matchs récents dans l\'onglet Matchs récents pour affiner l\'analyse.</p>';
+  }
+  zone.innerHTML = html + '</div>';
+}
+
+function rendreSeuils(){
+  const cotes = [1.2, 1.5, 1.8, 2, 2.5, 3, 4, 5, 8, 10];
+  $('#corps-seuils').innerHTML = cotes.map(function(c){
+    return '<tr><td class="num">' + num(c) + '</td><td class="num">' + pct(1 / c) + '</td><td>environ ' + Math.round(100 / c) + ' victoires sur 100 paris</td></tr>';
+  }).join('');
+}
+
+/* ---------- Onglet Suivi des paris ---------- */
+function tuile(nom, classe, l){
+  return '<div class="tuile ' + classe + '"><h3>' + nom + '</h3><dl>' +
+    '<dt>Paris terminés</dt><dd>' + l.termines + '</dd>' +
+    '<dt>Réussite</dt><dd>' + (l.reussite === null ? '—' : pct(l.reussite)) + '</dd>' +
+    '<dt>Mise</dt><dd>' + euros(l.mise) + '</dd>' +
+    '<dt>Rendement</dt><dd class="' + classeRendement(l.rendement) + '">' + (l.rendement === null ? '—' : signe(l.rendement)) + '</dd></dl></div>';
+}
+
+function rendreSuivi(){
+  const s = statistiquesParis(etat.paris);
+  const net = s.total.retour - s.total.mise;
+  $('#kpis-suivi').innerHTML = [
+    indicateur('Paris terminés', s.total.termines, s.enCours + ' en cours'),
+    indicateur('Taux de réussite', s.total.reussite === null ? '—' : pct(s.total.reussite), s.total.termines ? s.total.gagnes + ' gagné' + (s.total.gagnes > 1 ? 's' : '') + ', ' + (s.total.termines - s.total.gagnes) + ' perdu' + (s.total.termines - s.total.gagnes > 1 ? 's' : '') : ''),
+    indicateur('Mise totale', euros(s.total.mise)),
+    indicateur('Rendement', s.total.rendement === null ? '—' : signe(s.total.rendement),
+      s.total.mise ? (net >= 0 ? '+' : '−') + euros(Math.abs(net)) + (net >= 0 ? ' de gain' : ' de perte') : '')
+  ].join('');
+  $('#comparaison-suivi').innerHTML = tuile('Grosses cotes', 'grosse', s.gros) + tuile('Petites cotes', 'petite', s.petit);
+  const libelles = { 'en cours': 'En cours', gagne: 'Gagné', perdu: 'Perdu' };
+  $('#corps-paris').innerHTML = etat.paris.slice().reverse().map(function(p){
+    const mise = lireNombre(p.mise), cote = lireNombre(p.cote);
+    return '<tr><td>' + echapper(libelleDate(p.jour)) + '</td><td>' + echapper(p.match) + '</td><td>' + echapper(p.choix) + '</td>' +
+      '<td>' + (cote > 1 ? num(cote) : '—') + '</td><td class="num">' + (mise > 0 ? euros(mise) : '—') + '</td>' +
+      '<td class="num">' + (mise > 0 && cote > 1 ? euros(mise * cote) : '—') + '</td>' +
+      '<td><select data-statut="' + echapper(p.id) + '" aria-label="Résultat du pari">' +
+      Object.keys(libelles).map(function(k){ return '<option value="' + k + '"' + (p.statut === k ? ' selected' : '') + '>' + libelles[k] + '</option>'; }).join('') +
+      '</select></td><td>' + boutonSupprimer(p, 'paris') + '</td></tr>';
+  }).join('') || '<tr><td colspan="8">Aucun pari enregistré. Ajoutez vos paris pour mesurer si la grosse cote vous rapporte.</td></tr>';
+  mettreAJourIndices();
+}
+
+/* N'affiche le libellé « faites défiler » que si le tableau qui le suit est réellement plus large que son cadre. */
+function mettreAJourIndices(){
+  $$('.indice-defilement').forEach(function(indice){
+    const cadre = indice.nextElementSibling;
+    indice.classList.toggle('visible', !!cadre && cadre.scrollWidth > cadre.clientWidth + 1);
+  });
+}
+
+function rendreTout(){
+  rendrePronostics();
+  rendreSignalements();
+  rendreMatchs();
+  rendreAnalyseur();
+  rendreSuivi();
+  // Les signalements viennent de changer : les alertes Sunubet déjà chargées sont recalculées.
+  rendreSunubet();
+}
+
+/* ---------- Onglet Signalements ---------- */
+function rendreSignalements(){
+  const libelles = { oui: 'Oui', doute: 'Doute', non: 'Non', a: 'Joueur A', b: 'Joueur B', aucun: 'Aucun / incertain' };
+  const confirms = etat.signalements.filter(function(s){ return s.vendu === 'oui'; }).length;
+  const nuit = etat.signalements.filter(function(s){
+    return (s.signaux || []).some(function(t){ return t.indexOf('nuit') !== -1; });
+  }).length;
+  // Récidivistes : joueurs présents dans au moins deux signalements.
+  const comptes = {};
+  etat.signalements.forEach(function(s){
+    [s.a, s.b].forEach(function(n){
+      const cle = normaliser(n);
+      if(cle) comptes[cle] = (comptes[cle] || 0) + 1;
+    });
+  });
+  const recidivistes = Object.keys(comptes).filter(function(c){ return comptes[c] >= 2; }).length;
+  $('#kpis-signalements').innerHTML = [
+    indicateur('Signalements enregistrés', etat.signalements.length),
+    indicateur('Confirmés « vendus »', confirms),
+    indicateur('Joueurs récidivistes', recidivistes),
+    indicateur('Matchs de nuit', nuit)
+  ].join('');
+  $('#corps-signalements').innerHTML = etat.signalements.slice().reverse().map(function(s){
+    const cotes = s.coteA > 1 && s.coteB > 1 ? num(s.coteA) + ' / ' + num(s.coteB) : '—';
+    return '<tr><td>' + echapper(libelleDate(s.jour)) + (s.heure ? ' à ' + echapper(s.heure) : '') + '</td>' +
+      '<td>' + echapper(s.tournoi || '—') + '</td>' +
+      '<td>' + echapper(s.a) + ' – ' + echapper(s.b) + '</td>' +
+      '<td class="num">' + cotes + '</td>' +
+      '<td class="num">' + Number(s.scoreA) + ' – ' + Number(s.scoreB) + '</td>' +
+      '<td>' + echapper(libelles[s.suspecte] || s.suspecte || '—') + '</td>' +
+      '<td>' + echapper(libelles[s.vendu] || s.vendu || '—') + '</td>' +
+      '<td>' + echapper((s.signaux || []).join(' · ') || '—') + '</td>' +
+      '<td>' + boutonSupprimer(s, 'signalements') + '</td></tr>';
+  }).join('') || '<tr><td colspan="9">Aucun signalement pour l\'instant. Chaque match suspect que vous enregistrez rend le détecteur plus efficace.</td></tr>';
+  mettreAJourIndices();
+}
+
+// Préremplit le formulaire de signalement à partir d'un match (carte Sunubet ou pronostic).
+function preparerSignalement(m){
+  $('#s-jour').value = decalerJours(0);
+  const d = new Date(m.debut);
+  $('#s-heure').value = m.debut && !isNaN(d)
+    ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+    : '';
+  $('#s-tournoi').value = m.tournoi || '';
+  $('#s-a').value = m.a || '';
+  $('#s-b').value = m.b || '';
+  $('#s-cotea').value = m.coteA > 1 ? String(m.coteA).replace('.', ',') : '';
+  $('#s-coteb').value = m.coteB > 1 ? String(m.coteB).replace('.', ',') : '';
+  $('#s-scorea').value = '';
+  $('#s-scoreb').value = '';
+  $('#s-suspecte').value = 'aucun';
+  $('#s-vendu').value = 'doute';
+  $('#s-notes').value = '';
+  message('#message-signalement', '');
+  activerOnglet('signalements');
+  $('#details-signalement').setAttribute('open', '');
+  $('#s-scorea').focus();
+}
+
+/* ---------- Actions ---------- */
+function lierEvenements(){
+  $$('.onglets button').forEach(function(b){
+    b.addEventListener('click', function(){ activerOnglet(b.dataset.onglet); });
+  });
+  window.addEventListener('hashchange', function(){ activerOnglet(location.hash.slice(1)); });
+  window.addEventListener('resize', mettreAJourIndices);
+  $$('#panneau-pronostics .puce').forEach(function(b){
+    b.addEventListener('click', function(){ etat.filtre = b.dataset.filtre; rendrePronostics(); });
+  });
+  $('#afficher-exemple').addEventListener('change', function(){
+    etat.exempleVisible = this.checked;
+    sauvegarder();
+    rendreTout();
+  });
+  $$('[data-fermer]').forEach(function(b){
+    b.addEventListener('click', function(){ document.getElementById(b.dataset.fermer).removeAttribute('open'); });
+  });
+
+  // Ajout d'un match à analyser
+  $('#form-match').addEventListener('submit', function(e){
+    e.preventDefault();
+    const a = val('#m-a'), b = val('#m-b'), coteA = lireNombre(val('#m-cotea')), coteB = lireNombre(val('#m-coteb'));
+    const erreur = !a || !b ? 'Indiquez le nom des deux joueurs.'
+      : normaliser(a) === normaliser(b) ? 'Les deux joueurs doivent être différents.'
+      : !(coteA > 1) || !(coteB > 1) ? 'Chaque cote doit être un nombre supérieur à 1, par exemple 2,40.' : '';
+    if(erreur){ message('#message-match', erreur, 'erreur'); return; }
+    etat.aVenir.push({ id: nouvelId(), jour: val('#m-jour') || decalerJours(0), tournoi: val('#m-tournoi'), a, b, coteA, coteB });
+    sauvegarder();
+    this.reset();
+    $('#m-jour').value = decalerJours(0);
+    $('#details-match').removeAttribute('open');
+    message('#message-match', 'Match ajouté : son analyse figure dans la liste ci-dessous.', 'succes');
+    rendreTout();
+  });
+
+  // Ajout d'un résultat passé
+  $('#form-resultat').addEventListener('submit', function(e){
+    e.preventDefault();
+    const a = val('#r-a'), b = val('#r-b');
+    const texteA = val('#r-scorea'), texteB = val('#r-scoreb');
+    const sA = Number(texteA), sB = Number(texteB);
+    const brutCoteA = val('#r-cotea'), brutCoteB = val('#r-coteb');
+    const coteA = lireNombre(brutCoteA), coteB = lireNombre(brutCoteB);
+    const erreur = !a || !b ? 'Indiquez le nom des deux joueurs.'
+      : normaliser(a) === normaliser(b) ? 'Les deux joueurs doivent être différents.'
+      : texteA === '' || texteB === '' || !Number.isInteger(sA) || !Number.isInteger(sB) || sA < 0 || sB < 0
+        ? 'Les manches gagnées doivent être des nombres entiers, positifs ou nuls.'
+      : sA === sB ? 'Le match ne peut pas être nul : indiquez un vainqueur.'
+      : (brutCoteA !== '' && !(coteA > 1)) || (brutCoteB !== '' && !(coteB > 1))
+        ? 'Une cote renseignée doit être un nombre supérieur à 1.' : '';
+    if(erreur){ message('#message-resultat', erreur, 'erreur'); return; }
+    etat.historique.push({
+      id: nouvelId(), jour: val('#r-jour') || decalerJours(0), tournoi: val('#r-tournoi'), a, b, scoreA: sA, scoreB: sB,
+      coteA: brutCoteA !== '' ? coteA : undefined, coteB: brutCoteB !== '' ? coteB : undefined
+    });
+    sauvegarder();
+    this.reset();
+    $('#r-jour').value = decalerJours(0);
+    $('#details-resultat').removeAttribute('open');
+    message('#message-resultat', 'Résultat enregistré.', 'succes');
+    rendreTout();
+  });
+
+  // Signalement d'un match suspect : la mémoire qui nourrit le détecteur de fausses cotes
+  $('#form-signalement').addEventListener('submit', function(e){
+    e.preventDefault();
+    const a = val('#s-a'), b = val('#s-b');
+    const texteA = val('#s-scorea'), texteB = val('#s-scoreb');
+    const sA = Number(texteA), sB = Number(texteB);
+    const brutCoteA = val('#s-cotea'), brutCoteB = val('#s-coteb');
+    const coteA = lireNombre(brutCoteA), coteB = lireNombre(brutCoteB);
+    const erreur = !a || !b ? 'Indiquez le nom des deux joueurs.'
+      : normaliser(a) === normaliser(b) ? 'Les deux joueurs doivent être différents.'
+      : texteA === '' || texteB === '' || !Number.isInteger(sA) || !Number.isInteger(sB) || sA < 0 || sB < 0
+        ? 'Les manches gagnées doivent être des nombres entiers, positifs ou nuls.'
+      : sA === sB ? 'Le match ne peut pas être nul : indiquez un vainqueur.'
+      : (brutCoteA !== '' && !(coteA > 1)) || (brutCoteB !== '' && !(coteB > 1))
+        ? 'Une cote renseignée doit être un nombre supérieur à 1.' : '';
+    if(erreur){ message('#message-signalement', erreur, 'erreur'); return; }
+    const signalement = {
+      id: nouvelId(), jour: val('#s-jour') || decalerJours(0), heure: val('#s-heure'), tournoi: val('#s-tournoi'),
+      a, b, coteA: brutCoteA !== '' ? coteA : undefined, coteB: brutCoteB !== '' ? coteB : undefined,
+      scoreA: sA, scoreB: sB, suspecte: val('#s-suspecte') || 'aucun', vendu: val('#s-vendu') || 'non', notes: val('#s-notes')
+    };
+    signalement.signaux = signauxSignalement(signalement);
+    etat.signalements.push(signalement);
+    sauvegarder();
+    this.reset();
+    $('#s-jour').value = decalerJours(0);
+    $('#details-signalement').setAttribute('open', '');
+    message('#message-signalement', 'Signalement enregistré : le détecteur tiendra compte de ces joueurs à leurs prochains matchs.', 'succes');
+    rendreTout();
+  });
+
+  // Export et import JSON des signalements : sauvegarde hors du navigateur recommandée
+  $('#export-signalements').addEventListener('click', function(){
+    const blob = new Blob([JSON.stringify(etat.signalements, null, 2)], { type: 'application/json;charset=utf-8' });
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(blob);
+    lien.download = 'signalements-piege-cote.json';
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(function(){ URL.revokeObjectURL(lien.href); }, 1000);
+  });
+  $('#import-signalements').addEventListener('change', function(){
+    const fichier = this.files && this.files[0];
+    if(!fichier) return;
+    Promise.resolve(fichier.text ? fichier.text() : '').then(function(texte){
+      let donnees;
+      try{ donnees = JSON.parse(texte); }
+      catch(e){ message('#message-signalement', 'Fichier JSON illisible : import refusé.', 'erreur'); return; }
+      if(!Array.isArray(donnees)){ message('#message-signalement', 'Le fichier ne contient pas une liste de signalements.', 'erreur'); return; }
+      const dejaVus = {};
+      etat.signalements.forEach(function(s){ dejaVus[s.id] = true; });
+      let ajoutes = 0;
+      for(const s of donnees){
+        if(!s || typeof s !== 'object' || !s.a || !s.b) continue;
+        const sA = Number(s.scoreA), sB = Number(s.scoreB);
+        if(!Number.isInteger(sA) || !Number.isInteger(sB) || sA < 0 || sB < 0 || sA === sB) continue;
+        if(s.id && dejaVus[s.id]) continue;
+        const copie = Object.assign({}, s);
+        if(!copie.id) copie.id = nouvelId();
+        copie.signaux = signauxSignalement(copie);
+        etat.signalements.push(copie);
+        ajoutes++;
+      }
+      sauvegarder();
+      rendreTout();
+      message('#message-signalement', ajoutes + ' signalement(s) importé(s).', ajoutes ? 'succes' : 'erreur');
+    }, function(){ message('#message-signalement', 'Impossible de lire ce fichier.', 'erreur'); });
+    this.value = '';
+  });
+
+  // Enregistrement d'un pari
+  $('#form-pari').addEventListener('submit', function(e){
+    e.preventDefault();
+    const match = val('#p-match'), choix = val('#p-choix');
+    const cote = lireNombre(val('#p-cote')), mise = lireNombre(val('#p-mise'));
+    const erreur = !match || !choix ? 'Indiquez le match et le joueur sur lequel vous avez parié.'
+      : !(cote > 1) ? 'La cote doit être un nombre supérieur à 1.'
+      : !(mise > 0) ? 'La mise doit être un nombre supérieur à 0.' : '';
+    if(erreur){ message('#message-pari', erreur, 'erreur'); return; }
+    etat.paris.push({ id: nouvelId(), jour: val('#p-jour') || decalerJours(0), match, choix, cote, mise, type: val('#p-type'), statut: val('#p-statut') });
+    sauvegarder();
+    this.reset();
+    $('#p-jour').value = decalerJours(0);
+    $('#details-pari').removeAttribute('open');
+    message('#message-pari', 'Pari enregistré.', 'succes');
+    rendreSuivi();
+  });
+
+  // Recherche et filtre des matchs récents
+  $('#recherche').addEventListener('input', function(){ etat.recherche = this.value.trim(); rendreMatchs(); });
+  $('#filtre-tournoi').addEventListener('change', function(){ etat.tournoi = this.value; rendreMatchs(); });
+
+  // En direct : recherche d'un joueur et liste des matchs en cours
+  $('#form-direct').addEventListener('submit', function(e){ e.preventDefault(); chercherJoueurDirect(val('#joueur-direct')); });
+  $('#tout-direct').addEventListener('click', function(){ chargerDirectsGlobal(); });
+  $('#actualiser-direct').addEventListener('click', function(){ rafraichirDirect(); });
+  $('#resultat-direct').addEventListener('click', function(e){
+    const puce = e.target.closest('[data-candidat]');
+    if(puce){ selectionnerJoueurDirect(puce.dataset.candidat); return; }
+    if(e.target.closest('[data-retour-global]')) chargerDirectsGlobal();
+  });
+
+  // Sunubet : filtre par nom de joueur, actualisation et filtres d'alertes (suspects, fausse cote probable)
+  $('#form-sunubet').addEventListener('submit', function(e){
+    e.preventDefault();
+    etatSunubet.recherche = val('#filtre-sunubet');
+    rendreSunubet();
+  });
+  $('#tout-sunubet').addEventListener('click', function(){
+    $('#filtre-sunubet').value = '';
+    etatSunubet.recherche = '';
+    rendreSunubet();
+  });
+  $('#actualiser-sunubet').addEventListener('click', function(){ chargerSunubet(false); });
+  $$('#panneau-sunubet .puce').forEach(function(b){
+    b.addEventListener('click', function(){ etatSunubet.filtre = b.dataset.filtreSunubet; rendreSunubet(); });
+  });
+  $('#resultat-sunubet').addEventListener('click', function(e){
+    if(e.target.closest('[data-retour-sunubet]')){
+      $('#filtre-sunubet').value = '';
+      etatSunubet.recherche = '';
+      rendreSunubet();
+    }
+  });
+
+  // Analyseur
+  $('#form-analyseur').addEventListener('input', rendreAnalyseur);
+  $('#form-analyseur').addEventListener('reset', function(){ setTimeout(rendreAnalyseur, 0); });
+
+  // Import CSV
+  $('#import-csv').addEventListener('change', function(){
+    const fichier = this.files && this.files[0];
+    if(!fichier) return;
+    Promise.resolve(fichier.text ? fichier.text() : '').then(function(texte){
+      let resultat;
+      try{ resultat = analyserCSV(texte); }
+      catch(e){ message('#message-resultat', e.message, 'erreur'); return; }
+      resultat.matchs.forEach(function(m){ m.id = nouvelId(); etat.historique.push(m); });
+      sauvegarder();
+      rendreTout();
+      message('#message-resultat', resultat.matchs.length + ' match(s) importé(s)' +
+        (resultat.ignorees ? ', ' + resultat.ignorees + ' ligne(s) ignorée(s) car incomplètes ou invalides.' : '.'),
+        resultat.matchs.length ? 'succes' : 'erreur');
+    }, function(){ message('#message-resultat', 'Impossible de lire ce fichier.', 'erreur'); });
+    this.value = '';
+  });
+
+  // Export CSV
+  $('#export-csv').addEventListener('click', function(){
+    const blob = new Blob(['\ufeff' + exporterCSV(toutHistorique().slice().reverse())], { type: 'text/csv;charset=utf-8' });
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(blob);
+    lien.download = 'matchs-tennis-de-table.csv';
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(function(){ URL.revokeObjectURL(lien.href); }, 1000);
+  });
+
+  // Réinitialisation
+  $('#reinitialiser').addEventListener('click', function(){
+    if(!window.confirm('Effacer tous vos matchs, pronostics, signalements et paris enregistrés ?')) return;
+    try{
+      localStorage.removeItem(CLE_STOCKAGE);
+      localStorage.removeItem(CLE_MOUVEMENTS);
+    }catch(e){}
+    location.reload();
+  });
+
+  // Boutons générés dynamiquement : signaler un match, supprimer, changer le résultat d'un pari
+  document.addEventListener('click', function(e){
+    const signaler = e.target.closest('[data-signaler]');
+    if(signaler){
+      const id = signaler.dataset.signaler;
+      const m = toutAVenir().find(function(x){ return x.id === id; }) ||
+        etatSunubet.direct.concat(etatSunubet.aVenir).find(function(x){ return x.id === id; });
+      if(m) preparerSignalement(m);
+      return;
+    }
+    const supprimer = e.target.closest('[data-supprimer]');
+    if(supprimer){
+      const parties = supprimer.dataset.supprimer.split(':');
+      const liste = etat[parties[0]];
+      const indice = liste.findIndex(function(x){ return x.id === parties[1]; });
+      if(indice !== -1){ liste.splice(indice, 1); sauvegarder(); rendreTout(); }
+    }
+  });
+  document.addEventListener('change', function(e){
+    const select = e.target.closest('[data-statut]');
+    if(select){
+      const pari = etat.paris.find(function(p){ return p.id === select.dataset.statut; });
+      if(pari){ pari.statut = select.value; sauvegarder(); rendreSuivi(); }
+    }
+  });
+}
+
+/* ---------- Démarrage ---------- */
+function initialiser(){
+  charger();
+  chargerMouvements();
+  $('#afficher-exemple').checked = etat.exempleVisible;
+  ['#m-jour', '#r-jour', '#p-jour', '#s-jour'].forEach(function(s){ $(s).value = decalerJours(0); });
+  const premier = exemple.aVenir[0];
+  $('#a-a').value = premier.a;
+  $('#a-cotea').value = String(premier.coteA).replace('.', ',');
+  $('#a-b').value = premier.b;
+  $('#a-coteb').value = String(premier.coteB).replace('.', ',');
+  rendreSeuils();
+  lierEvenements();
+  rendreTout();
+  activerOnglet(location.hash.slice(1));
+  $('#avertissement-sauvegarde').hidden = sauvegardePossible;
+  // Actualisation automatique des cotes Sunubet : seulement quand l'onglet est affiché, pour économiser la source.
+  setInterval(function(){
+    if($('#panneau-sunubet').classList.contains('actif')) chargerSunubet(true);
+  }, PERIODE_SUNUBET);
+}
+initialiser();
+})();
+</script>
+</body>
+</html>
