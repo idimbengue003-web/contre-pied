@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piège-Cote — Détecteur de fausses cotes tennis de table</title>
-<meta name="description" content="Repérer les fausses grosses cotes et les matchs suspects de tennis de table : signaux d'alerte (heure de nuit, tournoi mineur, favori écrasé, signalements), cotes Sunubet en direct et suivi de vos paris.">
+<title>TousScores — Scores en direct, résultats et programme de tous les sports</title>
+<meta name="description" content="Scores en direct, résultats d'hier et programme des matchs à venir : football, tennis, basketball, tennis de table, handball et bien d'autres sports. Piège-Cote, le détecteur de fausses cotes de tennis de table, est une catégorie du site.">
+<meta name="theme-color" content="#0d2140">
 <style>
 :root{
   --navy:#0d2140;
@@ -350,23 +351,479 @@ td select{padding:4px 8px;font-size:.9rem}
   .onglets .interieur{gap:6px;padding-top:8px;padding-bottom:8px}
   .onglets .complet{display:none}
 }
+
+/* ===== Catégories du site : Scores et Piège-Cote ===== */
+.categorie{display:none}
+.categorie.actif{display:block}
+.categories{background:var(--navy);border-top:1px solid rgba(255,255,255,.14)}
+.categories .interieur{display:flex;gap:4px;padding-top:4px;padding-bottom:4px}
+.categories button{
+  border:0;
+  background:transparent;
+  color:rgba(255,255,255,.78);
+  padding:11px 16px;
+  font:inherit;
+  font-size:1rem;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.categories button:hover{color:#fff}
+.categories button.actif{color:#fff;box-shadow:inset 0 -3px 0 var(--orange)}
+.categories button:focus-visible{outline:3px solid rgba(255,255,255,.6);outline-offset:-4px}
+#categorie-scores > * + *{margin-top:14px}
+
+/* ===== Emplacements publicitaires ===== */
+/* Tant qu'aucun code de régie n'est collé dans l'objet PUBLICITE (script « scores »), chaque emplacement affiche un cadre pointillé repéré. */
+.pub-zone{padding-top:12px}
+.pub{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  min-height:90px;
+  max-width:100%;
+  margin:0;
+  padding:10px;
+  border:1px dashed #b4c0cd;
+  border-radius:var(--rayon);
+  background:#fbfcfd;
+  color:var(--reserve);
+  font-size:.82rem;
+  line-height:1.4;
+  text-align:center;
+  overflow:hidden;
+}
+.pub-marque{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.pub-format{font-size:.8rem}
+/* Emplacement rempli : le cadre de réservation disparaît, la régie impose ses propres dimensions. */
+.pub.pub-rempli{min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit}
+.pub[hidden]{display:none}
+.pub-insertion{min-height:250px;margin:16px 0}
+.pub-colonne{display:none}
+
+/* ===== Barre des sports ===== */
+.sports{background:#fff;border-bottom:1px solid var(--bordure);position:relative}
+/* Le léger dégradé à droite signale, sur téléphone, que la barre se fait défiler horizontalement. */
+.sports::after{
+  content:"";
+  position:absolute;
+  top:0;right:0;bottom:0;
+  width:44px;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),#fff 92%);
+}
+.sports-defilement{
+  display:flex;
+  gap:8px;
+  max-width:1180px;
+  margin:0 auto;
+  padding:10px 16px;
+  overflow-x:auto;
+  scrollbar-width:thin;
+  scroll-padding-left:16px;
+}
+.sport-puce{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--bordure);
+  border-radius:999px;
+  background:#fff;
+  color:var(--texte-2);
+  padding:7px 14px;
+  font:inherit;
+  font-size:.93rem;
+  font-weight:600;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.sport-puce:hover{border-color:var(--navy-2);color:var(--navy-2)}
+.sport-puce.actif{background:var(--navy-2);border-color:var(--navy-2);color:#fff}
+.sport-puce:focus-visible{outline:3px solid rgba(31,109,178,.4);outline-offset:1px}
+.sport-direct{
+  min-width:22px;
+  padding:0 7px;
+  border-radius:999px;
+  background:var(--rouge);
+  color:#fff;
+  font-size:.75rem;
+  font-weight:800;
+  line-height:1.5;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ===== Choix du jour ===== */
+.barre-jour{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+/* Les trois boutons du jour restent sur une même ligne ; en cas de place insuffisante, seul le choix de date passe à la ligne. */
+.boutons-jour{display:flex;flex-wrap:nowrap;gap:6px}
+.boutons-jour .bouton{padding:7px 12px;font-size:.92rem;white-space:nowrap}
+.boutons-jour .bouton.actif{background:var(--navy-2);border-color:var(--navy-2);color:#fff}
+.choix-jour{display:inline-flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;color:var(--texte-2)}
+.libelle-jour{flex-basis:100%;margin:0;font-size:clamp(1.15rem,1.02rem + .6vw,1.45rem);font-weight:800;color:var(--navy);line-height:1.3}
+.libelle-jour small{display:block;margin-top:2px;font-size:.9rem;font-weight:600;color:var(--texte-2)}
+
+/* ===== Recherche et filtres ===== */
+/* Sur téléphone, la recherche occupe une ligne entière ; la liste des compétitions et le bouton partagent la suivante. */
+.outils-scores{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto}
+.outils-scores > input{grid-column:1 / -1}
+.outils-scores > input,.outils-scores > select,.outils-scores > .bouton{min-height:40px}
+@media (min-width:700px){
+  /* La liste des compétences garde assez de place pour afficher « Toutes les compétitions » sans être coupée. */
+  .outils-scores{grid-template-columns:minmax(0,1.4fr) minmax(0,1.5fr) auto}
+  .outils-scores > input{grid-column:auto}
+}
+.message.neutre{color:var(--texte-2)}
+.etat-scores{margin:0;font-size:.9rem}
+.etat-scores:empty{display:none}
+
+/* ===== Liste des matchs ===== */
+.corps-scores{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+.colonne-matchs{min-width:0}
+.colonne-matchs > :first-child{margin-top:0}
+.titre-etat{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 10px;
+  margin:24px 0 0;
+  padding-bottom:6px;
+  border-bottom:2px solid var(--navy);
+  font-size:clamp(1.12rem,1rem + .55vw,1.4rem);
+  line-height:1.25;
+  color:var(--navy);
+}
+.titre-etat small{font-size:.86rem;font-weight:600;color:var(--texte-2)}
+.titre-etat-direct{border-bottom-color:var(--rouge);color:var(--rouge)}
+.titre-sport{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 10px;
+  margin:16px 0 0;
+  font-size:clamp(1rem,.94rem + .3vw,1.15rem);
+  line-height:1.3;
+  color:var(--navy);
+}
+.titre-sport small{font-size:.86rem;font-weight:600;color:var(--texte-2)}
+.titre-sport-page{margin:0;font-size:clamp(1.3rem,1.1rem + .9vw,1.75rem)}
+.competition{margin-top:12px}
+.competition > h4{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 10px;
+  margin:0;
+  padding:0 4px 6px;
+  font-size:.93rem;
+  font-weight:700;
+  color:var(--texte);
+}
+.competition .pays{font-size:.84rem;font-weight:600;color:var(--reserve)}
+.matchs{background:var(--carte);border:1px solid var(--bordure);border-radius:var(--rayon);box-shadow:var(--ombre);overflow:hidden}
+.match + .match{border-top:1px solid var(--bordure)}
+
+/* Ligne d'un match : heure | équipe A | score | équipe B | ouverture du détail */
+.match-ligne{
+  display:grid;
+  grid-template-columns:minmax(4.8em,auto) minmax(0,1fr) auto minmax(0,1fr) auto;
+  grid-template-areas:"heure equipe-a points equipe-b ouverture";
+  align-items:center;
+  column-gap:12px;
+  padding:10px 12px;
+  cursor:pointer;
+}
+.match-ligne:hover{background:var(--gris-clair)}
+.match-suivi .match-ligne{box-shadow:inset 4px 0 0 #e3a008}
+.match-heure{
+  grid-area:heure;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:1px;
+  text-align:center;
+  line-height:1.25;
+  font-variant-numeric:tabular-nums;
+}
+.match-horaire{font-weight:800;color:var(--navy)}
+.match-statut{font-size:.8rem;font-weight:600;color:var(--texte-2)}
+.match.direct .match-horaire,.match.direct .match-statut{color:var(--rouge)}
+.match.reporte .match-horaire,.match.reporte .match-statut{color:var(--jaune)}
+.match-equipe{display:flex;align-items:center;gap:8px;min-width:0}
+.match-equipe-a{grid-area:equipe-a;justify-content:flex-end}
+.match-equipe-b{grid-area:equipe-b}
+.match-nom{min-width:0;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.match-perdant .match-nom{font-weight:600;color:var(--texte-2)}
+.match-logo{flex:none;width:22px;height:22px;object-fit:contain}
+/* Sans logo disponible, l'équipe ou le joueur est représenté par son initiale. */
+.match-logo-vide{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:var(--gris-clair);
+  color:var(--texte-2);
+  font-size:.74rem;
+  font-weight:800;
+}
+.match-points{
+  grid-area:points;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-width:4.6em;
+  padding:3px 10px;
+  border-radius:9px;
+  background:var(--gris-clair);
+  font-size:1.12rem;
+  font-weight:800;
+  line-height:1.3;
+  color:var(--navy);
+  font-variant-numeric:tabular-nums;
+}
+.match.direct .match-points{background:var(--rouge-clair);color:var(--rouge)}
+.match.avenir .match-points{border:1px dashed #b4c0cd;background:transparent;color:var(--reserve)}
+.points-sep{font-weight:700;opacity:.45}
+.points-perdant{opacity:.5}
+.etoile,.match-ouverture{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:30px;
+  height:30px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:#9aa7b6;
+  font:inherit;
+  font-size:1.05rem;
+  line-height:1;
+  cursor:pointer;
+}
+.etoile:hover,.match-ouverture:hover{background:#e6ebf1;color:var(--jaune)}
+.etoile[aria-pressed="true"]{color:#e3a008}
+.etoile:focus-visible,.match-ouverture:focus-visible{outline:3px solid rgba(31,109,178,.4);outline-offset:1px}
+.match-ouverture{grid-area:ouverture;color:var(--texte-2)}
+.match-ouverture::before{content:"\25B8"}
+.match.ouvert .match-ouverture::before{content:"\25BE"}
+/* Carte de plusieurs combats (MMA) : ESPN ne fournit qu'un événement pour toute la soirée. */
+.match-carte{grid-row:1;grid-column:equipe-a / ouverture;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0;padding:4px 0}
+.match-carte b{color:var(--navy)}
+.match-carte span{font-size:.86rem;color:var(--texte-2)}
+
+/* Sur téléphone, chaque équipe occupe sa propre ligne : les noms longs restent lisibles. */
+@media (max-width:640px){
+  .match-ligne{
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-areas:
+      "heure heure heure ouverture"
+      "logo-a nom-a points-a etoile-a"
+      "logo-b nom-b points-b etoile-b";
+    column-gap:8px;
+    row-gap:3px;
+    padding:8px 12px 10px;
+  }
+  .match-equipe,.match-points{display:contents}
+  .match-heure{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:2px 8px;padding:2px 0 4px;text-align:left}
+  .match-equipe-a .match-logo{grid-area:logo-a}
+  .match-equipe-a .match-nom{grid-area:nom-a}
+  .match-equipe-a .etoile{grid-area:etoile-a}
+  .match-equipe-b .match-logo{grid-area:logo-b}
+  .match-equipe-b .match-nom{grid-area:nom-b}
+  .match-equipe-b .etoile{grid-area:etoile-b}
+  .points-a{grid-area:points-a}
+  .points-b{grid-area:points-b}
+  .points-sep{display:none}
+  .match-points{display:contents;min-width:0;padding:0;border:0;border-radius:0;background:transparent;font-size:1.08rem;line-height:1.5}
+  .match-points > b{min-width:1.9em;padding:0 8px;border-radius:8px;background:var(--gris-clair);text-align:center}
+  .match.direct .match-points > b{background:var(--rouge-clair);color:var(--rouge)}
+  .match.avenir .match-points > b{border:1px dashed #b4c0cd;background:transparent;color:var(--reserve)}
+  .match-carte{grid-row:2;grid-column:1 / -1}
+}
+
+/* ===== Détail d'un match ===== */
+.match-detail{padding:2px 12px 14px;border-top:1px solid var(--bordure);cursor:default}
+.match-detail[hidden]{display:none}
+.detail-grille{display:grid;gap:4px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.detail-bloc{min-width:0}
+.detail-bloc > h4{margin:12px 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texte-2)}
+.detail-bloc p{margin:0;font-size:.92rem}
+/* Le tableau des périodes fait défiler en interne quand il est plus large que l'écran (matchs à cinq sets ou plus). */
+.periode-cadre{max-width:100%;overflow-x:auto;border:1px solid var(--bordure);border-radius:10px}
+.periode-cadre table{font-size:.9rem}
+.periode-cadre th,.periode-cadre td{padding:6px 10px}
+.periode-cadre th{background:var(--gris-clair);color:var(--texte-2)}
+.periode-cadre tr.total td{font-weight:800;color:var(--navy)}
+.periode-cadre td:first-child{white-space:nowrap}
+/* Période en cours : la mention s'écrit en toutes lettres sur grand écran, se réduit à un point rouge sur téléphone. */
+.periode-alerte{display:none}
+.note-suite{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.statistique{display:grid;gap:4px 10px;align-items:center;margin-top:8px;font-size:.86rem;font-variant-numeric:tabular-nums}
+.statistique > span:first-child{text-align:right;font-weight:700}
+.statistique > span:last-child{font-weight:700}
+.statistique-barre{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bordure)}
+.statistique-barre span{background:var(--bleu)}
+.statistique-barre span + span{background:var(--orange)}
+.statistique-libelle{grid-column:1 / -1;text-align:center;font-size:.8rem;color:var(--texte-2)}
+.butes{margin:0;padding:0;list-style:none;font-size:.9rem}
+.bute{display:grid;grid-template-columns:2.6em 10px minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
+.bute-minute{color:var(--texte-2);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.bute-cote{width:10px;height:10px;border-radius:50%;background:var(--bleu)}
+.bute-cote.b{background:var(--orange)}
+.bute-info{color:var(--texte-2)}
+.cotes{display:flex;flex-wrap:wrap;gap:8px}
+.cote-case{flex:1 1 70px;padding:6px 10px;border:1px solid var(--bordure);border-radius:10px;background:#fff;text-align:center}
+.cote-case b{display:block;font-size:1.05rem;color:var(--navy);font-variant-numeric:tabular-nums}
+.cote-case small{font-size:.8rem;color:var(--texte-2)}
+.detail-info{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:.9rem}
+.detail-info dt{color:var(--texte-2)}
+.detail-info dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.detail-info a,.sources-scores a,.lien-externe{color:var(--bleu)}
+.detail-remarque{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--jaune-clair);font-size:.88rem}
+
+/* ===== Chargement, vide, sources ===== */
+.chargement{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:22px 16px;
+  background:#fff;
+  border:1px solid var(--bordure);
+  border-radius:var(--rayon);
+  color:var(--texte-2);
+}
+.signal{flex:none;width:18px;height:18px;border-radius:50%;border:3px solid var(--bordure);border-top-color:var(--orange);animation:tourner 1s linear infinite}
+@keyframes tourner{to{transform:rotate(360deg)}}
+.vide p{margin:0}
+.vide p + p{margin-top:6px}
+.sources-scores{margin-top:22px!important;font-size:.86rem}
+.sources-scores a{overflow-wrap:anywhere}
+
+/* Sur écran large, une colonne publicitaire de 300 × 600 reste visible pendant le défilement de la liste. */
+@media (min-width:1100px){
+  .corps-scores{grid-template-columns:minmax(0,1fr) clamp(260px,22vw,320px)}
+  .pub-colonne{display:flex;position:sticky;top:12px;min-height:600px;justify-content:flex-start}
+}
+/* Note d'information repliable : la première phrase reste visible, le détail s'ouvre d'un clic. */
+.note-longue summary{cursor:pointer;text-decoration:underline;text-decoration-color:var(--bordure);text-underline-offset:3px}
+.note-longue summary::-webkit-details-marker{display:none}
+.note-longue[open] summary{margin-bottom:4px}
+/* Sur téléphone, le haut de page est resserré pour que les premiers matchs apparaissent plus tôt. */
+@media (max-width:640px){
+  [data-pub="haut"]{min-height:100px}
+  [data-pub="bas"]{min-height:50px}
+  #categorie-scores > * + *{margin-top:10px}
+  .libelle-jour small{display:none}
+  /* Il ne reste que les flèches et la date : le choix du jour tient sur une ligne. */
+  .jour-mot{display:none}
+  .barre-jour{gap:8px 10px}
+  .choix-jour{gap:0}
+  .boutons-jour .bouton{padding:7px 9px}
+  #jour-scores{width:9.5em;min-width:0}
+  .periode-cadre{font-size:.86rem}
+  .periode-cadre th,.periode-cadre td{padding:6px 8px}
+  .periode-alerte{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--rouge);vertical-align:middle}
+  .periode-texte{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .signal,.pastille{animation:none}
+  .sport-puce{transition:none}
+}
 </style>
 </head>
 <body>
 
 <header class="entete">
-  <div class="interieur">
-    <div class="marque">
-      <div class="logo" aria-hidden="true"></div>
-      <div>
-        <h1>Piège-Cote</h1>
-        <p class="sous-titre">Tennis de table : repérer les fausses grosses cotes posées par les bookmakers, avant de miser.</p>
-      </div>
+  <div class="interieur marque">
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>TousScores</h1>
+      <p class="sous-titre">Les scores en direct, les résultats d'hier et le programme de demain, pour presque tous les sports.</p>
     </div>
   </div>
 </header>
 
-<nav class="onglets" aria-label="Sections du site">
+<nav class="categories" aria-label="Catégories du site">
+  <div class="interieur">
+    <button type="button" role="tab" id="categorie-onglet-scores" class="actif" data-categorie="scores" aria-selected="true" aria-controls="categorie-scores">Scores</button>
+    <button type="button" role="tab" id="categorie-onglet-piege-cote" data-categorie="piege-cote" aria-selected="false" aria-controls="categorie-piege-cote">Piège-Cote</button>
+  </div>
+</nav>
+
+<!-- Emplacements publicitaires : le code d'une régie se colle dans l'objet PUBLICITE du script « scores ». -->
+<div class="pub-zone">
+  <div class="interieur">
+    <aside class="pub" data-pub="haut" aria-label="Emplacement publicitaire">
+      <span class="pub-marque">Publicité</span>
+      <span class="pub-format">Bandeau · 728 × 90 (320 × 100 sur mobile)</span>
+    </aside>
+  </div>
+</div>
+
+<main>
+<div class="interieur">
+
+<!-- Scores : matchs en direct, à venir et résultats, pour presque tous les sports -->
+<section class="categorie actif" id="categorie-scores" role="tabpanel" aria-labelledby="categorie-onglet-scores">
+<nav class="sports" aria-label="Choisir un sport">
+  <div class="sports-defilement" id="liste-sports"></div>
+</nav>
+
+<div class="barre-jour">
+  <div class="boutons-jour" role="group" aria-label="Changer de jour">
+    <button type="button" class="bouton secondaire" id="jour-precedent" aria-label="Jour précédent">&lsaquo; <span class="jour-mot">Précédent</span></button>
+    <button type="button" class="bouton secondaire" id="jour-aujourdhui">Aujourd'hui</button>
+    <button type="button" class="bouton secondaire" id="jour-suivant" aria-label="Jour suivant"><span class="jour-mot">Suivant</span> &rsaquo;</button>
+  </div>
+  <label class="choix-jour"><span class="jour-mot">Aller au</span>
+    <input type="date" id="jour-scores" aria-label="Choisir un jour">
+  </label>
+  <p class="libelle-jour" id="libelle-jour" aria-live="polite"></p>
+</div>
+
+<div class="outils-scores">
+  <input type="search" id="recherche-scores" placeholder="Équipe, joueur ou compétition" aria-label="Rechercher une équipe, un joueur ou une compétition">
+  <select id="filtre-competition" aria-label="Filtrer par compétition"><option value="">Toutes les compétitions</option></select>
+  <button type="button" class="bouton secondaire" id="actualiser-scores">Actualiser</button>
+</div>
+<div class="puces" id="filtres-scores" role="group" aria-label="Filtrer les matchs">
+  <button type="button" class="puce actif" data-filtre-scores="tout">Tous</button>
+  <button type="button" class="puce" data-filtre-scores="direct">En direct</button>
+  <button type="button" class="puce" data-filtre-scores="avenir">À venir</button>
+  <button type="button" class="puce" data-filtre-scores="termine">Terminés</button>
+  <button type="button" class="puce" data-filtre-scores="favoris">Favoris</button>
+</div>
+<div class="message" id="message-scores" role="status" aria-live="polite"></div>
+<p class="etat-scores texte-2" id="etat-scores"></p>
+
+<div class="corps-scores">
+  <div class="colonne-matchs">
+    <div class="resultat-scores" id="resultat-scores"></div>
+    <aside class="pub pub-insertion" data-pub="milieu" aria-label="Emplacement publicitaire">
+      <span class="pub-marque">Publicité</span>
+      <span class="pub-format">Encart dans la liste · 300 × 250 (adapté au mobile)</span>
+    </aside>
+    <div class="resultat-scores" id="resultat-scores-suite"></div>
+  </div>
+  <aside class="pub pub-colonne" data-pub="colonne" aria-label="Emplacement publicitaire">
+    <span class="pub-marque">Publicité</span>
+    <span class="pub-format">Colonne · 300 × 600 (écrans larges)</span>
+  </aside>
+</div>
+
+<p class="texte-2 sources-scores">Sources : <a href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">Sunubet</a> (matchs en direct et à venir, cotes et codes de pari) et <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> (résultats par date : football, tennis, basketball, hockey, baseball, rugby, football américain, volleyball, MMA, football australien, rugby à XIII). Ce sont des sources publiques non officielles, sans garantie de disponibilité ni d'exactitude : les heures sont affichées dans le fuseau de votre appareil. Le tennis de table, le handball, le badminton, les fléchettes et l'eSoccer n'ont pas de résultats passés sur ces sources : seuls leurs matchs en direct et à venir sont proposés.</p>
+</section>
+
+<!-- Piège-Cote : détecteur de fausses cotes de tennis de table (une catégorie du site) -->
+<section class="categorie" id="categorie-piege-cote" role="tabpanel" aria-labelledby="categorie-onglet-piege-cote">
+<nav class="onglets" aria-label="Sections de la catégorie Piège-Cote">
   <div class="interieur">
     <button type="button" role="tab" id="onglet-sunubet" class="actif" data-onglet="sunubet" aria-selected="true" aria-controls="panneau-sunubet">Sunubet</button>
     <button type="button" role="tab" id="onglet-signalements" data-onglet="signalements" aria-selected="false" aria-controls="panneau-signalements">Signalements</button>
@@ -378,10 +835,7 @@ td select{padding:4px 8px;font-size:.9rem}
     <button type="button" role="tab" id="onglet-methode" data-onglet="methode" aria-selected="false" aria-controls="panneau-methode">Méthode<span class="complet"> et limites</span></button>
   </div>
 </nav>
-
-<main>
-<div class="interieur">
-
+<p class="regle">Piège-Cote est une catégorie de TousScores : elle repère les fausses grosses cotes du tennis de table et garde vos signalements, pronostics et paris. Les scores en direct, les résultats et le programme de tous les sports sont dans la catégorie <a href="#scores">Scores</a>.</p>
 <!-- Sunubet : matchs, codes et cotes de tennis de table récupérés automatiquement -->
 <section class="panneau actif" id="panneau-sunubet" role="tabpanel" aria-labelledby="onglet-sunubet">
   <div class="avertissement" role="note">
@@ -667,12 +1121,23 @@ td select{padding:4px 8px;font-size:.9rem}
     <p><button type="button" class="bouton discret" id="reinitialiser">Effacer toutes mes données</button></p>
   </div>
 </section>
+</section>
+
 </div>
 </main>
 
+<div class="pub-zone">
+  <div class="interieur">
+    <aside class="pub" data-pub="bas" aria-label="Emplacement publicitaire">
+      <span class="pub-marque">Publicité</span>
+      <span class="pub-format">Bandeau · 970 × 90 (320 × 50 sur mobile)</span>
+    </aside>
+  </div>
+</div>
+
 <footer class="pied">
   <div class="interieur">
-    <p>Piège-Cote est un outil d'alerte personnel. Il ne conseille aucun pari et ne prouve aucun arrangement : il signale des indices. Parier comporte des risques de perte et de dépendance.</p>
+    <p>TousScores affiche des scores et des résultats fournis par des sources publiques : Sunubet pour les matchs en direct et à venir, ESPN pour les résultats par date. Il ne conseille aucun pari. Sa catégorie Piège-Cote est un outil d'alerte personnel : elle ne prouve aucun arrangement, elle signale des indices. Parier comporte des risques de perte et de dépendance.</p>
   </div>
 </footer>
 
@@ -1243,8 +1708,14 @@ function activerOnglet(nom){
   mettreAJourIndices();   // un panneau masqué n'a pas de largeur : le libellé de ses tableaux se recalcule à l'affichage
   if(nom === 'en-direct' && !etatDirect.charge && !etatDirect.enCours) chargerDirectsGlobal();
   if(nom === 'sunubet') demarrerSunubet();
-  if(location.hash !== '#' + nom){
-    try{ history.replaceState(null, '', '#' + nom); }catch(e){}
+  // Piège-Cote est une catégorie du site : l'afficher d'un de ses onglets affiche aussi sa catégorie.
+  if(window.scoresSite && typeof window.scoresSite.categorieActive === 'function' && !window.scoresSite.categorieActive('piege-cote')){
+    window.scoresSite.activerCategorie('piege-cote', false);
+  }
+  const adresse = '#piege-cote/' + nom;
+  if(location.hash !== adresse){
+    try{ history.replaceState(null, '', adresse); }
+    catch(e){ try{ location.hash = adresse; }catch(e2){} }   // page ouverte depuis un fichier : l'adresse passe par le hash
   }
   window.scrollTo(0, 0);
 }
@@ -2031,7 +2502,11 @@ function lierEvenements(){
   $$('.onglets button').forEach(function(b){
     b.addEventListener('click', function(){ activerOnglet(b.dataset.onglet); });
   });
-  window.addEventListener('hashchange', function(){ activerOnglet(location.hash.slice(1)); });
+  window.addEventListener('hashchange', function(){
+    // Les adresses sont lues par le script commun aux deux catégories (#scores, #piege-cote/<onglet>, anciennes adresses des onglets).
+    if(window.scoresSite && typeof window.scoresSite.router === 'function') window.scoresSite.router();
+    else activerOnglet(location.hash.slice(1));
+  });
   window.addEventListener('resize', mettreAJourIndices);
   $$('#panneau-pronostics .puce').forEach(function(b){
     b.addEventListener('click', function(){ etat.filtre = b.dataset.filtre; rendrePronostics(); });
@@ -2301,15 +2776,1453 @@ function initialiser(){
   rendreSeuils();
   lierEvenements();
   rendreTout();
-  activerOnglet(location.hash.slice(1));
   $('#avertissement-sauvegarde').hidden = sauvegardePossible;
-  // Actualisation automatique des cotes Sunubet : seulement quand l'onglet est affiché, pour économiser la source.
+  // Actualisation automatique des cotes Sunubet : seulement quand la catégorie Piège-Cote et son onglet sont affichés, pour économiser la source.
   setInterval(function(){
-    if($('#panneau-sunubet').classList.contains('actif')) chargerSunubet(true);
+    if($('#categorie-piege-cote').classList.contains('actif') && $('#panneau-sunubet').classList.contains('actif')) chargerSunubet(true);
   }, PERIODE_SUNUBET);
+  // Onglet à afficher dans la catégorie Piège-Cote : utilisé par le script commun aux deux catégories du site.
+  window.activerOngletPiegeCote = activerOnglet;
 }
 initialiser();
 })();
 </script>
+
+<script id="scores">
+/* ======================================================================
+   Catégorie « Scores » : matchs en direct, à venir et résultats de presque
+   tous les sports.
+   Sources publiques : Sunubet (direct, à venir, cotes) et ESPN (résultats
+   par date). Le site ne propose aucun pari : les cotes sont affichées telles
+   que la source les publie.
+   ====================================================================== */
+(function(){
+'use strict';
+
+const NOM_DU_SITE = 'TousScores';   // remplacé par le nom du site lors de la construction de la page
+
+/* ---------- Publicité ----------
+   Collez dans chaque case le code fourni par votre régie publicitaire (Google AdSense ou autre),
+   entre guillemets simples ou doubles, en écrivant toujours <\/script> à la fin d'une balise de script.
+   Exemple de forme (remplacez le contenu par le code de votre régie) :
+     PUBLICITE.haut = '<script async src="[adresse du script de votre régie]" crossorigin="anonymous"><\/script>' +
+       '<ins class="annonces" style="display:block" data-ad-slot="[identifiant de l\'emplacement]"></ins>' +
+       '<script>(annonces = window.annonces || []).push({});<\/script>';
+   Rôles des quatre emplacements :
+     haut    bandeau au-dessus de la liste (728 × 90)
+     milieu  encart dans la liste, entre deux compétitions (300 × 250)
+     bas     bandeau en bas de page (970 × 90)
+     colonne colonne à droite de la liste sur écran large (300 × 600)
+   Tant qu'une case reste vide, son emplacement affiche un cadre de réservation
+   portant le format conseillé. */
+const PUBLICITE = { haut: '', milieu: '', bas: '', colonne: '' };
+
+/* ---------- Sports suivis ----------
+   sunubet : point d'entrée du sport chez Sunubet (null : le sport n'y est pas proposé)
+   espn     : sport ESPN suivi pour les résultats par date (null : pas de source de résultats)
+   score    : 'points' (le score est un total) ou 'sets' (le score est un nombre de manches gagnées)
+   periode  : découpage du match, pour les libellés
+   ligues   : compétitions ESPN suivies [identifiant, nom affiché] ; selection : celles chargées dans la vue « Tous les sports » */
+const SPORTS = [
+  { id: 'football', nom: 'Football', sunubet: 101, espn: 'soccer', score: 'points', periode: 'mi-temps',
+    ligues: [['uefa.champions', 'Ligue des champions'], ['uefa.europa', 'Ligue Europa'], ['uefa.europa.conf', 'Ligue Conférence'],
+      ['eng.1', 'Premier League (Angleterre)'], ['eng.2', 'Championship (Angleterre)'], ['eng.fa', 'FA Cup'],
+      ['fra.1', 'Ligue 1 (France)'], ['fra.2', 'Ligue 2 (France)'], ['fra.coupe_de_france', 'Coupe de France'],
+      ['esp.1', 'Liga (Espagne)'], ['esp.copa_del_rey', 'Coupe du Roi (Espagne)'], ['ita.1', 'Serie A (Italie)'], ['ita.coppa_italia', 'Coupe d\'Italie'],
+      ['ger.1', 'Bundesliga (Allemagne)'], ['ger.dfb_pokal', 'Coupe d\'Allemagne'], ['por.1', 'Primeira Liga (Portugal)'],
+      ['ned.1', 'Eredivisie (Pays-Bas)'], ['bel.1', 'Pro League (Belgique)'], ['tur.1', 'Süper Lig (Turquie)'],
+      ['sco.1', 'Premiership (Écosse)'], ['gre.1', 'Super League (Grèce)'], ['bra.1', 'Brasileirão Série A'], ['arg.1', 'Liga Profesional (Argentine)'],
+      ['mex.1', 'Liga MX (Mexique)'], ['usa.1', 'MLS (États-Unis)'], ['ksa.1', 'Saudi Pro League'], ['jpn.1', 'J1 League (Japon)'],
+      ['caf.champions', 'Ligue des champions d\'Afrique (CAF)'], ['caf.confed', 'Coupe de la confédération (CAF)'],
+      ['caf.nations', 'Coupe d\'Afrique des nations'], ['caf.nations_qual', 'Éliminatoires de la Coupe d\'Afrique des nations'],
+      ['caf.championship', 'CHAN (Coupe d\'Afrique des nations locale)'], ['caf.cosafa', 'Coupe COSAFA'], ['rsa.1', 'Premiership (Afrique du Sud)'],
+      ['fifa.world', 'Coupe du monde'], ['fifa.worldq.caf', 'Éliminatoires de la Coupe du monde (Afrique)'],
+      ['concacaf.champions_cup', 'Coupe des champions (CONCACAF)'], ['conmebol.libertadores', 'Copa Libertadores'], ['conmebol.sudamericana', 'Copa Sudamericana'],
+      ['club.friendly', 'Matchs amicaux de clubs'], ['fifa.friendly', 'Matchs amicaux internationaux']],
+    selection: ['uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'caf.champions', 'caf.confed', 'caf.nations', 'fifa.worldq.caf'] },
+  { id: 'tennis', nom: 'Tennis', sunubet: 103, espn: 'tennis', score: 'sets', periode: 'manche',
+    ligues: [['atp', 'ATP (messieurs)'], ['wta', 'WTA (dames)']] },
+  { id: 'basketball', nom: 'Basketball', sunubet: 102, espn: 'basketball', score: 'points', periode: 'quart',
+    ligues: [['nba', 'NBA'], ['mens-college-basketball', 'NCAA masculine'], ['womens-college-basketball', 'NCAA féminine'], ['wnba', 'WNBA'], ['nbl', 'NBL (Australie)'], ['nba-development', 'G League']],
+    selection: ['nba', 'mens-college-basketball', 'wnba'] },
+  { id: 'tennis-de-table', nom: 'Tennis de table', sunubet: 113, espn: null, score: 'sets', periode: 'manche', ligues: [] },
+  { id: 'handball', nom: 'Handball', sunubet: 110, espn: null, score: 'points', periode: 'mi-temps', ligues: [] },
+  { id: 'volleyball', nom: 'Volleyball', sunubet: 114, espn: 'volleyball', score: 'sets', periode: 'manche',
+    ligues: [['womens-college-volleyball', 'NCAA féminin'], ['mens-college-volleyball', 'NCAA masculin']] },
+  { id: 'hockey', nom: 'Hockey sur glace', sunubet: 111, espn: 'hockey', score: 'points', periode: 'tiers',
+    ligues: [['nhl', 'NHL'], ['pwhl', 'PWHL'], ['mens-college-hockey', 'NCAA masculin'], ['womens-college-hockey', 'NCAA féminin']],
+    selection: ['nhl'] },
+  { id: 'baseball', nom: 'Baseball', sunubet: 107, espn: 'baseball', score: 'points', periode: 'manche',
+    ligues: [['mlb', 'MLB'], ['dominican-winter-league', 'Ligue d\'hiver (République dominicaine)'], ['venezuelan-winter-league', 'Ligue d\'hiver (Venezuela)'],
+      ['puerto-rican-winter-league', 'Ligue d\'hiver (Porto Rico)'], ['mexican-winter-league', 'Ligue d\'hiver (Mexique)'], ['college-baseball', 'NCAA']],
+    selection: ['mlb', 'dominican-winter-league', 'venezuelan-winter-league'] },
+  { id: 'rugby', nom: 'Rugby à XV', sunubet: 104, espn: 'rugby', score: 'points', periode: 'mi-temps',
+    ligues: [['270559', 'Top 14 (France)'], ['267979', 'Premiership (Angleterre)'], ['270557', 'United Rugby Championship'], ['271937', 'Champions Cup'],
+      ['272073', 'Challenge Cup'], ['180659', 'Tournoi des Six Nations'], ['164205', 'Coupe du monde'], ['289234', 'Matchs internationaux'],
+      ['242041', 'Super Rugby Pacific'], ['289262', 'Major League Rugby'], ['270555', 'Currie Cup'], ['244293', 'The Rugby Championship']],
+    selection: ['270559', '267979', '270557', '271937', '272073', '180659'] },
+  { id: 'football-americain', nom: 'Football américain', sunubet: 105, espn: 'football', score: 'points', periode: 'quart',
+    ligues: [['nfl', 'NFL'], ['college-football', 'NCAA'], ['cfl', 'CFL (Canada)'], ['ufl', 'UFL']] },
+  { id: 'badminton', nom: 'Badminton', sunubet: 106, espn: null, score: 'sets', periode: 'manche', ligues: [] },
+  { id: 'flechettes', nom: 'Fléchettes', sunubet: 108, espn: null, score: 'sets', periode: 'manche', ligues: [] },
+  { id: 'esoccer', nom: 'eSoccer', sunubet: 1003, espn: null, score: 'points', periode: 'mi-temps', ligues: [] },
+  { id: 'mma', nom: 'MMA', sunubet: null, espn: 'mma', score: 'carte', ligues: [['ufc', 'UFC'], ['bellator', 'Bellator'], ['pfl', 'PFL']] },
+  { id: 'football-australien', nom: 'Football australien', sunubet: null, espn: 'australian-football', score: 'points', periode: 'quart', ligues: [['afl', 'AFL']] },
+  { id: 'rugby-a-xiii', nom: 'Rugby à XIII', sunubet: null, espn: 'rugby-league', score: 'points', periode: 'mi-temps', ligues: [['3', 'Rugby à XIII (NRL et autres ligues)']] }
+];
+const LIMITE_VUE_GENERALE = 60;     // matchs affichés par sport dans la vue « Tous les sports »
+const JOURS_A_VENIR = 3;            // jours à venir chargés chez Sunubet (au-delà, seuls ESPN répond)
+const PERIODE_ACTUALISATION = 30000;
+
+/* ---------- Petites fonctions partagées par la catégorie ---------- */
+const $scores = function(selecteur){ return document.querySelector(selecteur); };
+const $$scores = function(selecteur, racine){ return Array.prototype.slice.call((racine || document).querySelectorAll(selecteur)); };
+function echapperScores(valeur){
+  return String(valeur == null ? '' : valeur).replace(/[&<>"']/g, function(c){
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function heureLocale(ms){
+  if(!ms) return '';
+  return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+// Clé locale « AAAA-MM-JJ » d'une date
+function cleJour(date){
+  const d = date instanceof Date ? date : new Date(date);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// Jour voisin (n = -1 : veille, n = +1 : lendemain)
+function jourVoisin(jour, n){
+  const p = jour.split('-');
+  return cleJour(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n));
+}
+// Écart entier (en jours) entre un jour et aujourd'hui
+function ecartAujourd(jour){
+  const p = jour.split('-'), d = new Date();
+  return Math.round((new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+}
+function texteJour(jour){
+  const p = jour.split('-');
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function libellePeriode(type, n){
+  if(type === 'quart') return n <= 4 ? (n === 1 ? '1er quart' : n + 'e quart') : 'Prolongation';
+  if(type === 'tiers') return n <= 3 ? (n === 1 ? '1er tiers' : n + 'e tiers') : n === 4 ? 'Prolongation' : 'Tirs de barrage';
+  if(type === 'manche') return n === 1 ? '1re manche' : n + 'e manche';
+  return n === 1 ? '1re mi-temps' : n === 2 ? '2e mi-temps' : 'Prolongation';
+}
+
+// Noms d'équipes ou de joueurs : comparaison tolérante aux abréviations, aux accents et aux sigles de clubs
+const MOTS_IGNORES = ['fc', 'cf', 'sc', 'ac', 'afc', 'cfc', 'fk', 'sk', 'bk', 'cd', 'ca', 'ud', 'sd', 'as', 'us', 'club', 'de', 'the', 'if', 'of', 'team', 'ku', 'kf', 'kft', 'km', 'sp', 'ss', 'ssv', 'sv', 'vfl', 'vfb', 'tsg', 'ogc', 'rc', 'co', 'ua', 'sa', 'ec', 'se', 'gremio'];
+const memoNoms = new Map();
+function normaliserNom(valeur){
+  const brut = String(valeur == null ? '' : valeur);
+  if(memoNoms.has(brut)) return memoNoms.get(brut);
+  let n = brut.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if(!n) n = brut.toLowerCase().replace(/\s+/g, ' ').trim();
+  memoNoms.set(brut, n);
+  return n;
+}
+function jetonsNom(valeur){
+  return normaliserNom(valeur).split(' ').filter(function(t){ return t && MOTS_IGNORES.indexOf(t) === -1; });
+}
+function nomsProches(x, y){
+  const a = normaliserNom(x), b = normaliserNom(y);
+  if(!a || !b) return false;
+  if(a === b) return true;
+  const ta = jetonsNom(x), tb = jetonsNom(y);
+  if(!ta.length || !tb.length) return false;
+  const court = ta.length < tb.length ? ta : tb;
+  const long = court === ta ? tb : ta;
+  // Les jetons significatifs du plus court nom se retrouvent tous dans le plus long (« Paris » dans « Paris Saint-Germain »)
+  const communs = court.every(function(t){ return long.indexOf(t) !== -1; });
+  if(communs && court.length >= 2) return true;
+  if(ta.length !== tb.length) return false;
+  // Même nombre de jetons : chacun est identique, ou l'un est une abréviation de l'autre (« Djokovic N. » et « Djokovic Novak »)
+  return ta.every(function(t, i){
+    const u = tb[i];
+    return t === u || (Math.min(t.length, u.length) >= 3 && (t.indexOf(u) === 0 || u.indexOf(t) === 0));
+  });
+}
+
+/* ---------- Conversion d'un événement Sunubet en match ---------- */
+function cotesSunubet(ev){
+  const marches = Array.isArray(ev.eventBetTypes) ? ev.eventBetTypes : [];
+  const noms = ['Résultat du match', 'Résultat du match (prolongations incluses)', 'Vainqueur (prolongations incluses)'];
+  for(const nom of noms){
+    const marche = marches.find(function(b){ return String(b && b.name || '').trim().toLowerCase() === nom.toLowerCase(); });
+    if(!marche) continue;
+    const valeurs = {};
+    (marche.eventBetTypeItems || []).forEach(function(i){
+      const cle = String(i && i.shortName || '').toUpperCase();
+      if((cle === '1' || cle === 'X' || cle === '2') && Number(i && i.odds) > 1) valeurs[cle] = Number(i.odds);
+    });
+    if(valeurs['1'] && valeurs['2']) return { marche: nom, un: valeurs['1'], nul: valeurs['X'] || null, deux: valeurs['2'] };
+  }
+  return null;
+}
+function formeCote(valeur){ return valeur ? valeur.toFixed(2).replace('.', ',') : '—'; }
+
+// Le score par période est annoncé sous la forme « Period1 », « Period2 »… ; la période en cours est celle de stateDetails.
+function periodesSunubet(ev, numeroEnCours){
+  return (Array.isArray(ev.scores) ? ev.scores : []).map(function(s){
+    return { n: Number((String(s && s.type || '').match(/(\d+)/) || [])[1]), a: Number(s && s.homeTeamScore), b: Number(s && s.awayTeamScore) };
+  }).filter(function(p){ return p.n && Number.isFinite(p.a) && Number.isFinite(p.b); }).sort(function(x, y){ return x.n - y.n; })
+    .map(function(p){ return { n: p.n, a: p.a, b: p.b, enCours: p.n === numeroEnCours }; });
+}
+
+function convertirSunubet(ev, direct, cfg){
+  if(!ev || typeof ev !== 'object') return null;
+  const a = String(ev.homeTeamName || '').trim(), b = String(ev.awayTeamName || '').trim();
+  if(!a || !b) return null;
+  const cats = Array.isArray(ev.categories) ? ev.categories : [];
+  const data = ev.data && typeof ev.data === 'object' ? ev.data : {};
+  const m = {
+    id: 's' + ev.id, source: 'sunubet', sport: cfg.id,
+    competition: String(cats[0] || ''), pays: String(cats[1] || ''),
+    a: a, b: b, logoA: '', logoB: '',
+    debut: ev.expectedStart ? (Date.parse(ev.expectedStart) || null) : null,
+    etat: direct ? 'direct' : 'avenir', chrono: '',
+    scoreA: null, scoreB: null, periodes: [], vainqueur: null,
+    cotes: cotesSunubet(ev),
+    code: ev.displayId === undefined || ev.displayId === null ? null : String(ev.displayId),
+    detail: {}
+  };
+  if(!direct) return m;
+  const numero = Number((String(ev.stateDetails || '').match(/Period(\d+)/) || [])[1]) || 0;
+  const enPause = /^Pause/i.test(String(ev.stateDetails || ''));
+  m.periodes = periodesSunubet(ev, numero);
+  if(cfg.score === 'sets'){
+    // Sports à manches : le score affiché est le nombre de manches gagnées, la manche en cours est exclue du compte.
+    m.periodes.forEach(function(p){ if(!p.enCours){ if(p.a > p.b) m.scoreA++; else if(p.b > p.a) m.scoreB++; } });
+    const jeuxA = Number(data.homeGameScore), jeuxB = Number(data.awayGameScore);
+    if(data.homeGameScore != null && data.awayGameScore != null && Number.isFinite(jeuxA) && Number.isFinite(jeuxB)) m.detail.jeux = jeuxA + '–' + jeuxB;
+    if(data.inTieBreak === true || data.inTieBreak === 'true') m.detail.tieBreak = true;
+    if(data.numberOfSets != null && data.numberOfSets !== '') m.detail.nombreManches = String(data.numberOfSets);
+  } else {
+    m.scoreA = Number(ev.homeTeamScore);
+    m.scoreB = Number(ev.awayTeamScore);
+    if(!Number.isFinite(m.scoreA) || !Number.isFinite(m.scoreB)){ m.scoreA = null; m.scoreB = null; }
+  }
+  // Chronologie des sports à score total : certains comptent le temps restant dans la période, d'autres le temps écoulé.
+  // Les sports à manches n'affichent pas de chrono : la manche et les jeux en cours suffisent.
+  if(cfg.score !== 'sets'){
+    const restant = String(data.remainingTimeInPeriod || '');
+    const ecoule = String(data.eventTime || '');
+    if(restant && restant !== '0:00') m.chrono = restant.length === 4 ? '0' + restant : restant;
+    else if(/^\d+:\d+$/.test(ecoule)) m.chrono = (Math.floor(Number(ecoule.split(':')[0])) + 1) + "'" + (data.stoppageTime ? ' +' + data.stoppageTime : '');
+  }
+  if(enPause) m.detail.periodeEnCours = cfg.periode === 'mi-temps' ? 'Mi-temps' : 'Entre deux périodes';
+  else if(numero) m.detail.periodeEnCours = libellePeriode(cfg.periode, numero);
+  if(data.stopped === true || data.stopped === 'true') m.detail.chronoArrete = true;
+  const cartes = ['yellowCardsHome', 'yellowCardsAway', 'redCardsHome', 'redCardsAway', 'cornersHome', 'cornersAway'];
+  if(cartes.some(function(k){ return data[k] != null && data[k] !== ''; })){
+    const nombre = function(k){ const v = Number(data[k]); return data[k] != null && data[k] !== '' && Number.isFinite(v) ? v : null; };
+    m.detail.cartons = { jaunesA: nombre('yellowCardsHome'), jaunesB: nombre('yellowCardsAway'), rougesA: nombre('redCardsHome'), rougesB: nombre('redCardsAway') };
+    m.detail.corners = { a: nombre('cornersHome'), b: nombre('cornersAway') };
+  }
+  return m;
+}
+
+/* ---------- Conversion d'un événement ESPN en match ---------- */
+const NOMS_STATISTIQUES = {
+  possessionPct: 'Possession (%)', shotsOnTarget: 'Tirs cadrés', totalShots: 'Tirs', wonCorners: 'Corners', foulsCommitted: 'Fautes commises',
+  yellowCards: 'Cartons jaunes', redCards: 'Cartons rouges', offsides: 'Hors-jeu'
+};
+const TEXTES_FAITS = {
+  'Goal': 'But', 'Goal - Header': 'But de la tête', 'Goal - Volley': 'But de volée', 'Goal - Free-kick': 'But sur coup franc', 'Goal - Bike Kick': 'But en bicyclette',
+  'Penalty - Scored': 'Penalty marqué', 'Penalty - Missed': 'Penalty manqué', 'Own Goal': 'But contre son camp', 'Shootout Goal': 'Tir au but réussi', 'Shootout Miss': 'Tir au but manqué',
+  try: 'Essai', conversion: 'Transformation', 'penalty goal': 'Pénalité', 'drop goal': 'Drop', 'yellow card': 'Carton jaune', 'red card': 'Carton rouge'
+};
+const TEXTES_TENNIS = {
+  "Men's Singles": 'Simple messieurs', "Women's Singles": 'Simple dames', "Men's Doubles": 'Double messieurs', "Women's Doubles": 'Double dames', 'Mixed Doubles': 'Double mixte'
+};
+const TEXTES_TOURS = {
+  'Final': 'Finale', 'Semifinals': 'Demi-finales', 'Quarterfinals': 'Quarts de finale', 'Round of 16': '8es de finale', 'Round of 32': '16es de finale',
+  'Round of 64': '32es de finale', 'Round of 128': '64es de finale', 'Group Stage': 'Phase de groupes', 'Qualifying - Second Round': 'Qualifications (2e tour)'
+};
+
+// Périodes d'un match ESPN à score total (les sports à manches sont traités à part). Renvoie [] si les données sont incohérentes.
+function periodesEspn(domicile, exterieur, totalA, totalB, cfg){
+  if(cfg.id === 'rugby' || cfg.id === 'rugby-a-xiii') return [];   // les scores par mi-temps publiés ici sont incomplets
+  const lire = function(liste){
+    const suite = [];
+    (Array.isArray(liste) ? liste : []).forEach(function(l){
+      if(!l || Number(l.period) !== suite.length + 1) return;   // arrêt à la première période manquante ou parasite
+      const v = Number(l.value);
+      suite.push(Number.isFinite(v) ? v : 0);
+    });
+    return suite;
+  };
+  const pa = lire(domicile.linescores), pb = lire(exterieur.linescores);
+  const n = Math.min(pa.length, pb.length);
+  if(!n) return [];
+  const pa2 = pa.slice(0, n), pb2 = pb.slice(0, n);
+  const somme = function(t){ return t.reduce(function(s, v){ return s + v; }, 0); };
+  // Certaines compétitions publient le score cumulé en fin de période au lieu des points marqués dans chaque période.
+  const cumule = (somme(pa2) !== totalA || somme(pb2) !== totalB) && (pa2[n - 1] === totalA || pb2[n - 1] === totalB);
+  if(!cumule && (somme(pa2) !== totalA || somme(pb2) !== totalB)) return [];
+  const periodes = [];
+  for(let i = 0; i < n; i++){
+    periodes.push({ n: i + 1, a: cumule ? pa2[i] - (pa2[i - 1] || 0) : pa2[i], b: cumule ? pb2[i] - (pb2[i - 1] || 0) : pb2[i], enCours: false });
+  }
+  return periodes;
+}
+
+function convertirEspn(evenement, competition, cfg, ligue, options){
+  options = options || {};
+  const c = competition || {};
+  const st = c.status || {};
+  const type = st.type || {};
+  const nomStatut = String(type.name || '');
+  let etat = 'avenir';
+  if(type.state === 'in') etat = 'direct';
+  else if(type.state === 'post' || type.completed === true) etat = 'termine';
+  if(/POSTPONED/i.test(nomStatut)) etat = 'reporte';
+  else if(/CANCEL/i.test(nomStatut)) etat = 'annule';
+  const bruts = Array.isArray(c.competitors) ? c.competitors : [];
+  if(bruts.length < 2) return null;
+  const domicile = bruts.find(function(x){ return x.homeAway === 'home'; }) || bruts[0];
+  const exterieur = bruts.find(function(x){ return x.homeAway === 'away'; }) || bruts[1];
+  const identite = function(x){ return x.team || x.athlete || {}; };
+  const nom = function(x){ return String(identite(x).displayName || identite(x).shortName || '').trim(); };
+  const logo = function(x){ return String(identite(x).logo || (identite(x).flag && identite(x).flag.href) || ''); };
+  const lien = (Array.isArray(evenement.links) && evenement.links[0] && /^https?:/.test(String(evenement.links[0].href || ''))) ? String(evenement.links[0].href) : '';
+  const m = {
+    id: 'e' + (c.id || evenement.id), source: 'espn', sport: cfg.id,
+    competition: options.competition || ligue[1], pays: options.pays || '',
+    a: nom(domicile), b: nom(exterieur), logoA: logo(domicile), logoB: logo(exterieur),
+    courtA: String(identite(domicile).abbreviation || identite(domicile).shortDisplayName || ''),
+    courtB: String(identite(exterieur).abbreviation || identite(exterieur).shortDisplayName || ''),
+    debut: Date.parse(c.startDate || evenement.date) || null,
+    etat: etat, chrono: '',
+    scoreA: null, scoreB: null, periodes: [], vainqueur: null,
+    cotes: null, code: null,
+    detail: { lien: lien }
+  };
+  if(cfg.score === 'carte'){
+    // Un événement MMA est une carte entière : ESPN ne donne pas les combats un par un ici.
+    m.carte = String(evenement.name || evenement.shortName || ligue[1]);
+    m.detail.combattants = [m.a, m.b];
+    m.a = ''; m.b = '';
+    return m;
+  }
+  if(!m.a || !m.b) return null;
+  const lieu = c.venue || {};
+  if(lieu.fullName) m.detail.stade = [lieu.fullName, lieu.address && lieu.address.city].filter(Boolean).join(', ');
+  if(c.attendance) m.detail.affluence = Number(c.attendance).toLocaleString('fr-FR');
+  if(options.tour) m.detail.tour = options.tour;
+  if(etat === 'direct'){
+    const numero = Number(st.period) || 0;
+    const horloge = String(st.displayClock || '');
+    if(numero) m.detail.periodeEnCours = libellePeriode(cfg.periode, numero);
+    if(/HALFTIME/i.test(nomStatut)) m.detail.periodeEnCours = 'Mi-temps';
+    else if(/END_PERIOD/i.test(nomStatut)) m.detail.periodeEnCours = 'Fin de la période';
+    if(horloge && horloge !== '0\'' && horloge !== '0:00' && horloge !== '0.0' && horloge !== '-') m.chrono = horloge;
+  }
+  if(etat === 'direct' || etat === 'termine'){
+    if(cfg.score === 'sets'){
+      m.scoreA = 0;
+      m.scoreB = 0;
+      const la = Array.isArray(domicile.linescores) ? domicile.linescores : [];
+      const lb = Array.isArray(exterieur.linescores) ? exterieur.linescores : [];
+      for(let i = 0; i < Math.max(la.length, lb.length); i++){
+        const x = la[i] || {}, y = lb[i] || {};
+        const va = Number(x.value), vb = Number(y.value);
+        if(x.winner === true) m.scoreA++;
+        if(y.winner === true) m.scoreB++;
+        if(Number.isFinite(va) && Number.isFinite(vb)){
+          const tb = (x.tiebreak != null || y.tiebreak != null) ? ' (' + (x.tiebreak == null ? '0' : x.tiebreak) + '–' + (y.tiebreak == null ? '0' : y.tiebreak) + ')' : '';
+          m.periodes.push({ n: i + 1, a: va, b: vb, extra: tb, enCours: etat === 'direct' && x.winner !== true && y.winner !== true });
+        }
+      }
+    } else {
+      m.scoreA = Number(domicile.score);
+      m.scoreB = Number(exterieur.score);
+      if(!Number.isFinite(m.scoreA) || !Number.isFinite(m.scoreB)){ m.scoreA = null; m.scoreB = null; }
+      else {
+        m.periodes = periodesEspn(domicile, exterieur, m.scoreA, m.scoreB, cfg);
+        if(etat === 'direct' && m.periodes.length && Number(st.period) === m.periodes.length) m.periodes[m.periodes.length - 1].enCours = true;
+      }
+    }
+    if(etat === 'termine'){
+      m.vainqueur = domicile.winner === true ? 'a' : exterieur.winner === true ? 'b' : null;
+      if(!m.vainqueur && m.scoreA !== null && m.scoreA !== m.scoreB) m.vainqueur = m.scoreA > m.scoreB ? 'a' : 'b';
+    }
+  }
+  // Faits de match : buts et essais d'un côté, cartons de l'autre.
+  const idA = String(identite(domicile).id || ''), idB = String(identite(exterieur).id || '');
+  let jaunesA = 0, jaunesB = 0, rougesA = 0, rougesB = 0;
+  (Array.isArray(c.details) ? c.details : []).forEach(function(f){
+    if(!f || !f.team) return;
+    const cote = String(f.team.id) === idA ? 'a' : String(f.team.id) === idB ? 'b' : '';
+    if(!cote) return;
+    const texte = String(f.type && f.type.text || '');
+    if(f.scoringPlay === true){
+      m.detail.buts = m.detail.buts || [];
+      m.detail.buts.push({ minute: f.clock && f.clock.displayValue != null ? String(f.clock.displayValue) : '', cote: cote, joueur: f.ownGoal === true ? '' : String(f.athletesInvolved && f.athletesInvolved[0] && f.athletesInvolved[0].displayName || ''),
+        texte: f.ownGoal === true ? 'But contre son camp' : (TEXTES_FAITS[texte] || texte) });
+    } else if(f.redCard === true){ if(cote === 'a') rougesA++; else rougesB++; }
+    else if(f.yellowCard === true){ if(cote === 'a') jaunesA++; else jaunesB++; }
+  });
+  if(jaunesA || jaunesB || rougesA || rougesB) m.detail.cartons = { jaunesA: jaunesA, jaunesB: jaunesB, rougesA: rougesA, rougesB: rougesB };
+  // Au football, quand la source ne publie pas les scores par mi-temps, ils sont retrouvés à partir de la
+  // minute des buts (45'+3 se joue encore en première mi-temps). En cas de prolongation, on ne les affiche pas.
+  if(cfg.id === 'football' && !m.periodes.length && m.scoreA !== null && m.detail.buts && m.detail.buts.length){
+    const marques = { a: [0, 0], b: [0, 0] };
+    let complet = true;
+    m.detail.buts.forEach(function(x){
+      const trouve = /^(\d+)/.exec(x.minute);
+      if(!trouve || !marques[x.cote] || Number(trouve[1]) > 90){ complet = false; return; }
+      marques[x.cote][Number(trouve[1]) <= 45 ? 0 : 1]++;
+    });
+    const a = marques.a, b = marques.b;
+    if(complet && a[0] + a[1] === m.scoreA && b[0] + b[1] === m.scoreB){
+      m.periodes = [{ n: 1, a: a[0], b: b[0], enCours: false }, { n: 2, a: a[1], b: b[1], enCours: false }];
+      if(etat === 'direct' && (Number(st.period) === 1 || Number(st.period) === 2)) m.periodes[Number(st.period) - 1].enCours = true;
+    }
+  }
+  // Statistiques comparées : seules celles dont le nom est connu sont affichées, avec un libellé français.
+  const statsA = Array.isArray(domicile.statistics) ? domicile.statistics : [];
+  const statsB = Array.isArray(exterieur.statistics) ? exterieur.statistics : [];
+  const statistiques = [];
+  statsA.forEach(function(s){
+    if(!s || !NOMS_STATISTIQUES[s.name]) return;
+    const twin = statsB.find(function(t){ return t && t.name === s.name; });
+    const va = parseFloat(String(s.displayValue).replace(',', '.')), vb = twin ? parseFloat(String(twin.displayValue).replace(',', '.')) : NaN;
+    if(Number.isFinite(va) && Number.isFinite(vb)) statistiques.push({ nom: NOMS_STATISTIQUES[s.name], a: va, b: vb });
+  });
+  if(statistiques.length) m.detail.statistiques = statistiques;
+  return m;
+}
+
+/* ---------- État, cache et chargement ---------- */
+const BASE_SUNUBET = 'https://hg-event-api-prod.sporty-tech.net/api/';
+const BASE_ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
+const ENTETES_SUNUBET = { 'Honore-Operator': 'sunubet' };
+const CLE_FAVORIS = 'tous-scores-favoris-v1';
+const SPORT_SANS_RESULTATS = ['tennis-de-table', 'handball', 'badminton', 'flechettes', 'esoccer'];
+const etatScores = {
+  jour: cleJour(new Date()), suitAujourdhui: true, sport: 'tous',
+  recherche: '', competition: '', filtre: 'tout',
+  enCours: false, relance: false, charge: false, miseAJour: 0,
+  ouverts: {}, derniersDirects: {}, tronques: {},
+  repere: {}, competitions: [],
+  htmlRendu: { avant: null, apres: null }, htmlPuces: '', htmlCompetitions: '', htmlJour: '', clesCompetitions: {},
+  favoris: [], indexFavoris: {}, favorisEchec: false
+};
+// Réponses des sources, par clé : { date, ttl, echec, donnees }. Les matchs sont recalculés à chaque affichage.
+const cacheScores = new Map();
+
+function sportScores(id){ return SPORTS.find(function(s){ return s.id === id; }) || null; }
+function categorieActive(nom){
+  const zone = document.getElementById(nom === 'scores' ? 'categorie-scores' : 'categorie-piege-cote');
+  return !!zone && zone.classList.contains('actif');
+}
+
+// ESPN classe ses matchs par date « côte Est américaine » : selon le fuseau de l'appareil, un même jour local
+// peut être partagé entre deux dates ESPN (une nuit de décembre, un match à 02 h en France porte la date de la veille).
+function datesEspn(jour){
+  const p = jour.split('-');
+  const debut = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getTime();
+  const fin = debut + 86400000;
+  const jourUtc = 86400000;
+  const dates = [];
+  for(let x = Math.floor((debut - 29 * 3600000) / jourUtc); x <= Math.floor((fin - 3600000) / jourUtc); x++){
+    if(x * jourUtc + 4 * 3600000 < fin && x * jourUtc + 29 * 3600000 > debut) dates.push(new Date(x * jourUtc).toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+// Tout ce que la vue courante (jour + sport) doit avoir en cache : le direct, les matchs à venir et les résultats ESPN.
+function unitesDeLaVue(){
+  const unites = [];
+  const general = etatScores.sport === 'tous';
+  const sports = general ? SPORTS : [sportScores(etatScores.sport)];
+  const ecart = ecartAujourd(etatScores.jour);
+  if(ecart === 0) unites.push({ cle: 'direct', type: 'direct', ttl: 25000, entetes: ENTETES_SUNUBET });
+  if(ecart >= 0 && ecart <= JOURS_A_VENIR){
+    sports.forEach(function(cfg){
+      if(cfg.sunubet) unites.push({ cle: 'avenir-' + cfg.id + '-0', type: 'avenir', sport: cfg.id, page: 0, ttl: 120000, entetes: ENTETES_SUNUBET });
+    });
+  }
+  sports.forEach(function(cfg){
+    if(!cfg.espn) return;
+    cfg.ligues.forEach(function(ligue){
+      if(general && cfg.selection && cfg.selection.indexOf(ligue[0]) === -1) return;
+      datesEspn(etatScores.jour).forEach(function(date){
+        unites.push({ cle: 'espn-' + cfg.espn + '-' + ligue[0] + '-' + date, type: 'espn', sport: cfg.id, ligue: ligue, date: date, ttl: 300000 });
+      });
+    });
+  });
+  return unites;
+}
+
+function urlUnite(u){
+  const cfg = sportScores(u.sport);
+  if(u.type === 'direct') return BASE_SUNUBET + 'events/sports/live';
+  if(u.type === 'avenir') return BASE_SUNUBET + 'events/sports?offset=' + (u.page * 30) + '&length=30&entryPointId=' + cfg.sunubet + '&l=fr';
+  return BASE_ESPN + cfg.espn + '/' + u.ligue[0] + '/scoreboard?limit=300&dates=' + u.date.replace(/-/g, '');
+}
+
+function demanderJson(u){
+  const controleur = typeof AbortController === 'function' ? new AbortController() : null;
+  const minuteur = setTimeout(function(){ if(controleur) controleur.abort(); }, 12000);
+  const options = { headers: Object.assign({ Accept: 'application/json' }, u.entetes || {}) };
+  if(controleur) options.signal = controleur.signal;
+  return fetch(urlUnite(u), options).then(function(reponse){
+    if(!reponse.ok) throw new Error('HTTP ' + reponse.status);
+    return reponse.json();
+  }).finally(function(){ clearTimeout(minuteur); });
+}
+
+// Une réponse ESPN qui contient un match en direct se périme vite ; un jour passé, au contraire, ne change plus.
+function enregistrer(u, donnees){
+  let ttl = u.ttl;
+  if(u.type === 'espn'){
+    const liste = (donnees && donnees.events) || [];
+    const enDirect = liste.some(function(e){
+      return (e.competitions || []).concat((e.groupings || []).reduce(function(t, g){ return t.concat(g.competitions || []); }, [])).some(function(c){ return !!c.status && c.status.type && c.status.type.state === 'in'; });
+    });
+    ttl = enDirect ? 60000 : (ecartAujourd(etatScores.jour) < 0 ? 600000 : 300000);
+  }
+  cacheScores.set(u.cle, { date: Date.now(), ttl: ttl, echec: false, donnees: donnees });
+}
+function enregistrerEchec(u){ cacheScores.set(u.cle, { date: Date.now(), ttl: 20000, echec: true, donnees: null }); }
+// Une unité est « en cache » si sa réponse est encore fraîche, ou si son dernier échec est trop récent pour réessayer.
+function enCache(u){
+  const e = cacheScores.get(u.cle);
+  return !!e && Date.now() - e.date < (e.ttl || u.ttl);
+}
+
+// Lance les tâches en parallèle, au plus « limite » à la fois, pour ne pas saturer le réseau ni les sources.
+function executerAvecLimite(taches, limite){
+  return new Promise(function(resoudre){
+    let prochain = 0, actives = 0;
+    function avancer(){
+      if(prochain >= taches.length && actives === 0){ resoudre(); return; }
+      while(actives < limite && prochain < taches.length){
+        actives++;
+        const tache = taches[prochain];
+        prochain++;
+        Promise.resolve().then(tache).catch(function(){}).then(function(){ actives--; avancer(); });
+      }
+    }
+    avancer();
+  });
+}
+
+// Matchs à venir d'un sport chez Sunubet : la source renvoie 30 matchs par page, triés par heure de départ.
+// On charge les pages jusqu'à couvrir la fin du jour demandé (dans la limite de « maxPages »).
+function tacheAvenir(cfg, maxPages){
+  return async function(){
+    const p = etatScores.jour.split('-');
+    const finDuJour = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + 1).getTime();
+    let termine = false;
+    for(let page = 0; page < maxPages && !termine; page++){
+      const u = { cle: 'avenir-' + cfg.id + '-' + page, type: 'avenir', sport: cfg.id, page: page, ttl: 120000, entetes: ENTETES_SUNUBET };
+      if(!enCache(u)){
+        try{ enregistrer(u, await demanderJson(u)); }
+        catch(e){ enregistrerEchec(u); termine = true; }
+        programmerRendu();
+      }
+      const liste = cacheScores.get(u.cle).donnees;
+      if(!Array.isArray(liste) || liste.length < 30){ termine = true; break; }
+      const dernier = liste[liste.length - 1];
+      if((Date.parse(dernier && dernier.expectedStart) || Infinity) >= finDuJour) termine = true;
+    }
+    // La limite de pages est atteinte alors que le programme du jour n'est pas entièrement chargé : la vue sera incomplète.
+    if(!termine) etatScores.tronques[cfg.id] = true;
+  };
+}
+
+/* ---------- Chargement de la vue ---------- */
+let minuteurRendu = 0;
+function programmerRendu(){
+  clearTimeout(minuteurRendu);
+  minuteurRendu = setTimeout(function(){ rendreScores(); }, 250);
+}
+
+async function chargerScores(force){
+  if(etatScores.enCours){ etatScores.relance = true; return; }
+  etatScores.enCours = true;
+  etatScores.tronques = {};
+  if(force) unitesDeLaVue().forEach(function(u){ cacheScores.delete(u.cle); });   // bouton « Actualiser » : tout est redemandé
+  const general = etatScores.sport === 'tous';
+  // Trois files, lancées dans cet ordre : le direct d'abord, puis le programme à venir, puis les résultats ESPN.
+  const files = [[], [], []];
+  unitesDeLaVue().forEach(function(u){
+    if(u.type === 'avenir') return;   // traitées sport par sport, page après page
+    if(enCache(u)) return;
+    files[u.type === 'direct' ? 0 : 2].push(async function(){
+      try{ enregistrer(u, await demanderJson(u)); }
+      catch(e){ enregistrerEchec(u); }
+      programmerRendu();
+    });
+  });
+  const ecart = ecartAujourd(etatScores.jour);
+  if(ecart >= 0 && ecart <= JOURS_A_VENIR){
+    (general ? SPORTS : [sportScores(etatScores.sport)]).forEach(function(cfg){
+      if(cfg.sunubet) files[1].push(tacheAvenir(cfg, general ? 8 : 30));
+    });
+  }
+  const taches = files[0].concat(files[1], files[2]);
+  if(taches.length){
+    rendreScores();
+    await executerAvecLimite(taches, 5);
+  }
+  etatScores.enCours = false;
+  etatScores.charge = true;
+  etatScores.miseAJour = Date.now();
+  rendreScores();
+  // Une nouvelle demande (changement de jour ou de sport) est arrivée pendant le chargement : on la traite.
+  if(etatScores.relance){ etatScores.relance = false; chargerScores(false); }
+}
+
+/* ---------- Matches de la vue, doublons fusionnés ---------- */
+// Un même match peut arriver des deux sources. On les rapproche par l'heure de départ et les noms des équipes ou joueurs.
+function concordance(s, e){
+  if(s.sport !== e.sport || !s.debut || !e.debut || Math.abs(s.debut - e.debut) > 3 * 60000) return 0;
+  const croiseA = nomsProches(s.a, e.a), croiseB = nomsProches(s.b, e.b);
+  if((croiseA && croiseB) || (nomsProches(s.a, e.b) && nomsProches(s.b, e.a))) return 2;
+  // Même minute de départ : un seul côté concordant suffit, l'autre nom pouvant être écrit très différemment.
+  if(Math.abs(s.debut - e.debut) <= 60000 && (croiseA || croiseB || nomsProches(s.a, e.b) || nomsProches(s.b, e.a))) return 1;
+  return 0;
+}
+// Le match Sunubet apporte le code de pari et les cotes ; s'il est en direct, son score remplace celui d'ESPN, moins frais.
+function appliquerSunubet(e, s){
+  e.source = 'les-deux';
+  e.code = s.code;
+  e.cotes = s.cotes;
+  if(s.etat === 'direct' && e.etat !== 'termine'){
+    e.etat = 'direct';
+    e.chrono = s.chrono;
+    e.scoreA = s.scoreA;
+    e.scoreB = s.scoreB;
+    e.periodes = s.periodes;
+    ['jeux', 'tieBreak', 'periodeEnCours', 'chronoArrete', 'cartons', 'corners'].forEach(function(k){ if(s.detail[k] !== undefined) e.detail[k] = s.detail[k]; });
+  }
+}
+function fusionner(matchs){
+  const espn = matchs.filter(function(m){ return m.source === 'espn'; });
+  const restants = [];
+  const pris = {};
+  matchs.forEach(function(s){
+    if(s.source !== 'sunubet') return;
+    let meilleur = null, force = 0;
+    espn.forEach(function(e){
+      if(pris[e.id]) return;
+      const f = concordance(s, e);
+      if(f > force){ meilleur = e; force = f; }
+    });
+    if(meilleur){ pris[meilleur.id] = true; appliquerSunubet(meilleur, s); }
+    else restants.push(s);
+  });
+  return espn.concat(restants);
+}
+
+function matchsDeLaVue(){
+  const jour = etatScores.jour;
+  const general = etatScores.sport === 'tous';
+  const sports = general ? SPORTS : [sportScores(etatScores.sport)];
+  const ecart = ecartAujourd(jour);
+  const matchs = [], vus = {};
+  const prendre = function(m){ if(m && !vus[m.id]){ vus[m.id] = true; matchs.push(m); } };
+  const live = {};
+  if(ecart === 0 && cacheScores.has('direct') && !cacheScores.get('direct').echec){
+    // Les scores conservés d'un match disparu du direct ne servent plus douze heures après le coup d'envoi.
+    const perime = Date.now() - 12 * 3600000;
+    Object.keys(etatScores.derniersDirects).forEach(function(id){
+      const ancien = etatScores.derniersDirects[id];
+      if(!ancien.debut || ancien.debut < perime) delete etatScores.derniersDirects[id];
+    });
+    const liste = cacheScores.get('direct').donnees;
+    (Array.isArray(liste) ? liste : []).forEach(function(ev){
+      if(!ev || typeof ev !== 'object') return;
+      const cfg = sports.find(function(s){ return s.sunubet && Number(s.sunubet) === Number(ev.entryPointId); });
+      if(!cfg) return;
+      const m = convertirSunubet(ev, true, cfg);
+      if(!m) return;
+      live[m.id] = true;
+      etatScores.derniersDirects[m.id] = Object.assign({}, m, { etat: 'termine', detail: Object.assign({}, m.detail, { finDirect: true }) });
+      prendre(m);
+    });
+  }
+  // Matchs qui viennent de quitter le direct sans que leur résultat soit publié : on garde le dernier score reçu.
+  if(ecart === 0){
+    Object.keys(etatScores.derniersDirects).forEach(function(id){
+      const m = etatScores.derniersDirects[id];
+      if(live[id] || !sports.some(function(s){ return s.id === m.sport; })) return;
+      prendre(m);
+    });
+  }
+  if(ecart >= 0 && ecart <= JOURS_A_VENIR){
+    sports.forEach(function(cfg){
+      if(!cfg.sunubet) return;
+      for(let page = 0; page < 40; page++){
+        const entree = cacheScores.get('avenir-' + cfg.id + '-' + page);
+        if(!entree || entree.echec) break;
+        (Array.isArray(entree.donnees) ? entree.donnees : []).forEach(function(ev){
+          const m = convertirSunubet(ev, false, cfg);
+          if(m && m.debut && cleJour(new Date(m.debut)) === jour) prendre(m);
+        });
+        if(!Array.isArray(entree.donnees) || entree.donnees.length < 30) break;
+      }
+    });
+  }
+  sports.forEach(function(cfg){
+    if(!cfg.espn) return;
+    cfg.ligues.forEach(function(ligue){
+      if(general && cfg.selection && cfg.selection.indexOf(ligue[0]) === -1) return;
+      datesEspn(jour).forEach(function(date){
+        const entree = cacheScores.get('espn-' + cfg.espn + '-' + ligue[0] + '-' + date);
+        if(!entree || entree.echec) return;
+        ((entree.donnees && entree.donnees.events) || []).forEach(function(evenement){
+          if(!evenement) return;
+          if(cfg.espn === 'tennis'){
+            // Au tennis, l'événement ESPN est le tournoi : les matchs sont rangés par tableau dans « groupings ».
+            (evenement.groupings || []).forEach(function(g){
+              const tableau = String(g && g.grouping && g.grouping.displayName || '');
+              (g && g.competitions || []).forEach(function(c){
+                const tour = String(c && c.round && c.round.displayName || '');
+                prendre(convertirEspn(evenement, c, cfg, ligue, { competition: evenement.name + ' · ' + (TEXTES_TENNIS[tableau] || tableau), tour: TEXTES_TOURS[tour] || tour }));
+              });
+            });
+            return;
+          }
+          prendre(convertirEspn(evenement, (evenement.competitions || [])[0], cfg, ligue));
+        });
+      });
+    });
+  });
+  const duJour = matchs.filter(function(m){
+    if(!m.debut || cleJour(new Date(m.debut)) === jour) return true;
+    return ecart === 0 && (m.etat === 'direct' || !!m.detail.finDirect);   // un match encore en direct après minuit reste dans la journée
+  });
+  return fusionner(duJour);
+}
+
+/* ---------- Équipes et joueurs suivis ---------- */
+function chargerFavoris(){
+  etatScores.favoris = [];
+  etatScores.favorisEchec = false;
+  try{
+    const brut = localStorage.getItem(CLE_FAVORIS);
+    const donnees = brut ? JSON.parse(brut) : [];
+    if(Array.isArray(donnees)){
+      etatScores.favoris = donnees.filter(function(f){ return !!f && typeof f.nom === 'string' && !!f.nom; })
+        .map(function(f){ return { nom: f.nom, sport: typeof f.sport === 'string' ? f.sport : '' }; });
+    }
+  }catch(e){ etatScores.favorisEchec = true; }
+  // Index par mot et par sigle (« PSG » pour Paris Saint-Germain) : la recherche reste rapide sur de longues listes.
+  const index = {};
+  etatScores.favoris.forEach(function(f){
+    const jetons = jetonsNom(f.nom);
+    const cles = jetons.slice();
+    if(jetons.length >= 2) cles.push(jetons.map(function(t){ return t.charAt(0); }).join(''));
+    if(!cles.length) cles.push('*');
+    cles.forEach(function(cle){ (index[cle] = index[cle] || []).push(f); });
+  });
+  etatScores.indexFavoris = index;
+}
+function sauvegarderFavoris(){
+  try{ localStorage.setItem(CLE_FAVORIS, JSON.stringify(etatScores.favoris)); etatScores.favorisEchec = false; }
+  catch(e){ etatScores.favorisEchec = true; }
+}
+function estSuivi(m, cote){
+  const nom = cote === 'a' ? m.a : m.b;
+  if(!nom || !etatScores.favoris.length) return false;
+  let trouve = false;
+  jetonsNom(nom).concat(['*']).some(function(cle){
+    return (etatScores.indexFavoris[cle] || []).some(function(f){
+      if(f.sport && f.sport !== m.sport) return false;
+      if(!nomsProches(f.nom, nom)) return false;
+      trouve = true;
+      return true;
+    });
+  });
+  return trouve;
+}
+function basculerSuivi(m, cote){
+  const nom = cote === 'a' ? m.a : m.b;
+  const rang = etatScores.favoris.findIndex(function(f){ return (!f.sport || f.sport === m.sport) && nomsProches(f.nom, nom); });
+  if(rang === -1) etatScores.favoris.push({ nom: nom, sport: m.sport });
+  else etatScores.favoris.splice(rang, 1);
+  sauvegarderFavoris();
+  chargerFavoris();
+  rendreScores();
+}
+
+/* ---------- Affichage ---------- */
+function cleCompetition(m){ return m.competition + '\u0001' + m.pays; }
+// Les deux sources ne nomment pas toujours une compétition de la même façon : ESPN écrit « NBA »,
+// Sunubet « NBA · Etats-Unis ». Quand un nom existe avec et sans pays, les deux sont réunis sous le nom
+// le plus complet. Le résultat est une correspondance { clé d'origine : clé retenue }.
+function unifierCompetitions(liste){
+  const paysParNom = {}, correction = {};
+  liste.forEach(function(m){
+    const nom = normaliserNom(m.competition);
+    if(!m.pays) return;
+    paysParNom[nom] = paysParNom[nom] === undefined || paysParNom[nom] === m.pays ? m.pays : false;
+  });
+  liste.forEach(function(m){
+    const nom = normaliserNom(m.competition);
+    if(m.pays || !paysParNom[nom]) return;
+    correction[cleCompetition(m)] = m.competition + '\u0001' + paysParNom[nom];
+  });
+  return correction;
+}
+function cleDansLaVue(m){
+  const cle = cleCompetition(m);
+  return etatScores.clesCompetitions[cle] || cle;
+}
+function dureeAvant(ms){
+  const h = Math.floor(ms / 3600000), mn = Math.round((ms % 3600000) / 60000);
+  if(h) return h + ' h' + (mn ? ' ' + mn : '');
+  return Math.max(1, mn) + ' min';
+}
+function horaireMatch(m){
+  let fort = '', libelle = '';
+  if(m.etat === 'direct'){
+    fort = m.chrono || 'Direct';
+    libelle = m.detail.periodeEnCours || 'En direct';
+    if(m.detail.jeux != null) libelle = libelle + ' · ' + m.detail.jeux;
+  } else {
+    fort = heureLocale(m.debut) || '—';
+    if(m.etat === 'termine') libelle = 'Terminé';
+    else if(m.etat === 'reporte') libelle = 'Reporté';
+    else if(m.etat === 'annule') libelle = 'Annulé';
+    else if(m.debut && m.debut > Date.now() && m.debut - Date.now() < 12 * 3600000) libelle = 'dans ' + dureeAvant(m.debut - Date.now());
+  }
+  return '<span class="match-horaire">' + echapperScores(fort) + '</span>' +
+    (libelle ? '<span class="match-statut">' + echapperScores(libelle) + '</span>' : '');
+}
+function logoScores(url, nom){
+  if(/^https?:\/\//.test(String(url || ''))) return '<img class="match-logo" src="' + echapperScores(url) + '" alt="" width="22" height="22" loading="lazy">';
+  const initiale = String(nom || '').trim().charAt(0).toUpperCase();
+  return '<span class="match-logo match-logo-vide" aria-hidden="true">' + echapperScores(initiale) + '</span>';
+}
+function etoileMatch(m, cote, suivi){
+  const nom = cote === 'a' ? m.a : m.b;
+  const libelle = (suivi ? 'Ne plus suivre ' : 'Suivre ') + nom;
+  return '<button type="button" class="etoile" data-action="etoile" data-cote="' + cote + '" aria-pressed="' + suivi + '" aria-label="' + echapperScores(libelle) +
+    '" title="' + echapperScores(libelle) + '" data-cle="etoile:' + echapperScores(m.id) + ':' + cote + '">' + (suivi ? '\u2605' : '\u2606') + '</button>';
+}
+function pointsMatch(m){
+  const vide = m.etat !== 'direct' && m.etat !== 'termine';
+  const classe = function(cote){ return vide || !m.vainqueur || m.vainqueur === cote || m.scoreA === m.scoreB ? '' : ' points-perdant'; };
+  return '<div class="match-points"><b class="points-a' + classe('a') + '">' + (vide ? '–' : m.scoreA) + '</b>' +
+    '<span class="points-sep" aria-hidden="true">–</span><b class="points-b' + classe('b') + '">' + (vide ? '–' : m.scoreB) + '</b></div>';
+}
+function ligneMatch(m){
+  const suiviA = estSuivi(m, 'a'), suiviB = estSuivi(m, 'b');
+  const classes = ['match', m.etat];
+  if(suiviA || suiviB) classes.push('match-suivi');
+  if(etatScores.ouverts[m.id]) classes.push('ouvert');
+  let html = '<article class="' + classes.join(' ') + '" data-id="' + echapperScores(m.id) + '"><div class="match-ligne">';
+  html += '<div class="match-heure">' + horaireMatch(m) + '</div>';
+  if(m.carte){
+    html += '<div class="match-carte"><b>' + echapperScores(m.carte) + '</b><span>' + echapperScores(m.competition) + ' · carte de plusieurs combats</span></div>';
+  } else {
+    html += '<div class="match-equipe match-equipe-a' + (m.vainqueur === 'b' ? ' match-perdant' : '') + '">' +
+      '<span class="match-nom">' + echapperScores(m.a) + '</span>' + logoScores(m.logoA, m.a) + etoileMatch(m, 'a', suiviA) + '</div>';
+    html += pointsMatch(m);
+    html += '<div class="match-equipe match-equipe-b' + (m.vainqueur === 'a' ? ' match-perdant' : '') + '">' +
+      etoileMatch(m, 'b', suiviB) + logoScores(m.logoB, m.b) + '<span class="match-nom">' + echapperScores(m.b) + '</span></div>';
+  }
+  html += '<button type="button" class="match-ouverture" data-action="ouvrir" aria-expanded="' + !!etatScores.ouverts[m.id] +
+    '" aria-label="Détail du match" data-cle="ouvrir:' + echapperScores(m.id) + '"></button>';
+  return html + '</div><div class="match-detail" hidden></div></article>';
+}
+// Nom abrégé d'une équipe pour les en-têtes de tableau : initiales de ses mots significatifs (trois au plus).
+function sigle(nom){
+  const mots = String(nom).split(/[^\p{L}\p{N}]+/u).filter(function(m){ return m && MOTS_IGNORES.indexOf(m.toLowerCase()) === -1; });
+  return (mots.length ? mots : String(nom).trim().split(/\s+/)).slice(0, 3).map(function(m){ return m.charAt(0); }).join('').toUpperCase();
+}
+function blocPeriodes(m){
+  if(!m.periodes.length) return '';
+  if(m.periodes.length < 2 && m.etat !== 'direct') return '';
+  const type = (sportScores(m.sport) || {}).periode || 'manche';
+  const enTete = function(court, nom){ return '<th scope="col" class="num" title="' + echapperScores(nom) + '">' + echapperScores(court || sigle(nom)) + '</th>'; };
+  let html = '<div class="detail-bloc"><h4>' + (type === 'manche' ? 'Score par manche' : 'Score par période') +
+    '</h4><div class="periode-cadre"><table><thead><tr><th scope="col">' + (type === 'manche' ? 'Manche' : 'Période') + '</th>' +
+    enTete(m.courtA, m.a) + enTete(m.courtB, m.b) + '</tr></thead><tbody>';
+  m.periodes.forEach(function(p){
+    html += '<tr><td>' + echapperScores(libellePeriode(type, p.n)) +
+      (p.enCours ? '<span class="periode-alerte" title="Période en cours" role="img" aria-label="Période en cours"></span><span class="periode-texte"> (en cours)</span>' : '') + '</td>' +
+      '<td class="num">' + echapperScores(p.a) + (p.extra ? '<small>' + echapperScores(p.extra) + '</small>' : '') + '</td>' +
+      '<td class="num">' + echapperScores(p.b) + '</td></tr>';
+  });
+  html += '<tr class="total"><td>Total</td><td class="num">' + echapperScores(m.scoreA) + '</td><td class="num">' + echapperScores(m.scoreB) + '</td></tr></tbody></table></div></div>';
+  return html;
+}
+function detailMatch(m){
+  const d = m.detail || {};
+  let html = '<div class="detail-grille">';
+  html += blocPeriodes(m);
+  if(d.buts && d.buts.length){
+    const titre = m.sport === 'rugby' || m.sport === 'rugby-a-xiii' ? 'Points marqués' : 'Buts';
+    html += '<div class="detail-bloc"><h4>' + titre + '</h4><ul class="butes">' + d.buts.map(function(x){
+      return '<li class="bute"><span class="bute-minute">' + echapperScores(x.minute) + '</span><span class="bute-cote ' + x.cote + '" aria-hidden="true"></span><span>' +
+        echapperScores(x.joueur) + (x.texte ? ' <span class="bute-info">· ' + echapperScores(x.texte) + '</span>' : '') + '</span></li>';
+    }).join('') + '</ul></div>';
+  }
+  const lignes = [];
+  if(d.jeux != null) lignes.push(['Jeux de la manche en cours', d.jeux + (d.tieBreak ? ' · jeu décisif' : '')]);
+  if(d.chronoArrete) lignes.push(['Chronologie', 'Chrono arrêté']);
+  if(d.nombreManches) lignes.push(['Manches prévues', d.nombreManches === '3' ? 'Match en 2 manches gagnantes' : d.nombreManches === '5' ? 'Match en 3 manches gagnantes' : d.nombreManches]);
+  if(d.cartons){
+    const c = d.cartons;
+    if(c.jaunesA != null || c.jaunesB != null) lignes.push(['Cartons jaunes', (c.jaunesA == null ? '—' : c.jaunesA) + ' – ' + (c.jaunesB == null ? '—' : c.jaunesB)]);
+    if(c.rougesA != null || c.rougesB != null) lignes.push(['Cartons rouges', (c.rougesA == null ? '—' : c.rougesA) + ' – ' + (c.rougesB == null ? '—' : c.rougesB)]);
+  }
+  if(d.corners && (d.corners.a != null || d.corners.b != null)) lignes.push(['Corners', (d.corners.a == null ? '—' : d.corners.a) + ' – ' + (d.corners.b == null ? '—' : d.corners.b)]);
+  if(lignes.length){
+    html += '<div class="detail-bloc"><h4>Match en direct</h4><dl class="detail-info">' + lignes.map(function(l){ return '<dt>' + echapperScores(l[0]) + '</dt><dd>' + echapperScores(l[1]) + '</dd>'; }).join('') + '</dl></div>';
+  }
+  if(d.statistiques && d.statistiques.length){
+    html += '<div class="detail-bloc"><h4>Statistiques</h4>' + d.statistiques.map(function(s){
+      const total = s.a + s.b, partA = total > 0 ? Math.round(s.a * 100 / total) : 50;
+      return '<div class="statistique"><span>' + echapperScores(String(s.a).replace('.', ',')) + '</span>' +
+        '<div class="statistique-barre"><span style="width:' + partA + '%"></span><span style="width:' + (100 - partA) + '%"></span></div>' +
+        '<span>' + echapperScores(String(s.b).replace('.', ',')) + '</span><span class="statistique-libelle">' + echapperScores(s.nom) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  if(m.cotes){
+    const c = m.cotes;
+    html += '<div class="detail-bloc"><h4>Cotes Sunubet</h4><div class="cotes">' +
+      '<div class="cote-case"><small>1</small><b>' + formeCote(c.un) + '</b></div>' +
+      (c.nul ? '<div class="cote-case"><small>Nul</small><b>' + formeCote(c.nul) + '</b></div>' : '') +
+      '<div class="cote-case"><small>2</small><b>' + formeCote(c.deux) + '</b></div></div>' +
+      '<p class="texte-2" style="margin-top:6px">' + echapperScores(c.marche) + ' · affichées telles que la source les publie, sans engagement.</p></div>';
+  }
+  const infos = [];
+  infos.push(['Compétition', m.competition + (m.pays ? ' (' + m.pays + ')' : '')]);
+  if(d.tour) infos.push(['Tour', d.tour]);
+  if(d.stade) infos.push(['Lieu', d.stade]);
+  if(d.affluence) infos.push(['Affluence', d.affluence + ' spectateurs']);
+  if(m.code) infos.push(['Code de pari Sunubet', m.code]);
+  if(d.combattants && d.combattants.length) infos.push(['Combattants cités par ESPN', d.combattants.join(' / ')]);
+  infos.push(['Source', m.source === 'les-deux' ? 'Sunubet et ESPN' : m.source === 'sunubet' ? 'Sunubet' : 'ESPN']);
+  html += '<div class="detail-bloc"><h4>Informations</h4><dl class="detail-info">' + infos.map(function(l){ return '<dt>' + echapperScores(l[0]) + '</dt><dd>' + echapperScores(l[1]) + '</dd>'; }).join('') + '</dl>';
+  if(d.lien) html += '<p style="margin-top:8px"><a class="lien-externe" href="' + echapperScores(d.lien) + '" target="_blank" rel="noopener noreferrer">Voir la fiche du match sur ESPN</a></p>';
+  html += '</div>';
+  html += '</div>';
+  if(d.finDirect) html += '<p class="detail-remarque">Ce match a quitté la liste des matchs en direct sans que la source publie son résultat : le score affiché est le dernier reçu.</p>';
+  if(m.carte) html += '<p class="detail-remarque">ESPN annonce ici la carte complète de la soirée. Le détail combat par combat n\'est pas fourni par ce flux : le lien ci-dessus ouvre la fiche complète sur ESPN.</p>';
+  return html;
+}
+function basculerDetail(id){
+  const m = etatScores.repere[id];
+  const article = $$scores('.match', $scores('#resultat-scores').parentNode).find(function(a){ return a.dataset.id === id; });
+  if(!article || !m) return;
+  const zone = article.querySelector('.match-detail');
+  const bouton = article.querySelector('.match-ouverture');
+  if(etatScores.ouverts[id]){
+    delete etatScores.ouverts[id];
+    article.classList.remove('ouvert');
+    zone.hidden = true;
+    zone.innerHTML = '';
+    bouton.setAttribute('aria-expanded', 'false');
+  } else {
+    etatScores.ouverts[id] = true;
+    article.classList.add('ouvert');
+    zone.innerHTML = detailMatch(m);
+    zone.hidden = false;
+    bouton.setAttribute('aria-expanded', 'true');
+  }
+}
+function ouvrirDetails(){
+  Object.keys(etatScores.ouverts).forEach(function(id){
+    const article = $$scores('.match.ouvert[data-id="' + id + '"]');
+    if(!article.length) return;
+    const zone = article[0].querySelector('.match-detail');
+    zone.innerHTML = detailMatch(etatScores.repere[id]);
+    zone.hidden = false;
+  });
+}
+
+/* ---------- Filtres et classement ---------- */
+const RANG_ETAT = { direct: 0, avenir: 1, termine: 2, reporte: 3, annule: 3 };
+// Les matchs en direct d'abord, puis les matchs à venir, puis les matchs terminés ; à état égal, par heure de départ croissante.
+function comparerMatchs(x, y){
+  const rx = RANG_ETAT[x.etat] === undefined ? 4 : RANG_ETAT[x.etat];
+  const ry = RANG_ETAT[y.etat] === undefined ? 4 : RANG_ETAT[y.etat];
+  if(rx !== ry) return rx - ry;
+  const dx = x.debut || Infinity, dy = y.debut || Infinity;
+  return dx === dy ? 0 : dx < dy ? -1 : 1;
+}
+function matchsFiltres(tout){
+  const q = normaliserNom(etatScores.recherche);
+  const cleCompetitionChoisie = etatScores.competition;
+  return tout.filter(function(m){
+    if(etatScores.filtre === 'direct' && m.etat !== 'direct') return false;
+    if(etatScores.filtre === 'avenir' && m.etat !== 'avenir') return false;
+    if(etatScores.filtre === 'termine' && m.etat !== 'termine') return false;
+    if(etatScores.filtre === 'favoris' && !estSuivi(m, 'a') && !estSuivi(m, 'b')) return false;
+    if(q){
+      const texte = m.carte ? normaliserNom(m.carte) + ' ' + normaliserNom(m.competition)
+        : normaliserNom(m.a) + ' ' + normaliserNom(m.b) + ' ' + normaliserNom(m.competition) + ' ' + normaliserNom(m.pays);
+      if(texte.indexOf(q) === -1) return false;
+    }
+    if(cleCompetitionChoisie && cleDansLaVue(m) !== cleCompetitionChoisie) return false;
+    return true;
+  });
+}
+
+/* ---------- Rendu de la vue ---------- */
+const BLOC_CHARGEMENT = '<div class="chargement"><span class="signal" aria-hidden="true"></span><span>Chargement des matchs…</span></div>';
+function blocVide(titre, texte){
+  return '<div class="vide"><p><strong>' + echapperScores(titre) + '</strong></p><p>' + echapperScores(texte) + '</p></div>';
+}
+function blocAbsence(tout){
+  const ecart = ecartAujourd(etatScores.jour);
+  const cfg = etatScores.sport === 'tous' ? null : sportScores(etatScores.sport);
+  if(tout.length && etatScores.filtre === 'favoris'){
+    return blocVide('Aucun match de vos favoris ce jour',
+      'Aucune équipe que vous suivez ne joue le ' + texteJour(etatScores.jour) +
+      '. Touchez l\'étoile ☆ placée à côté d\'un match pour le suivre : il sera rassemblé ici.');
+  }
+  if(tout.length){
+    // Des matchs existent pour ce jour, mais ni le filtre ni la recherche n\'en retient aucun.
+    const choix = { direct: 'aucun n\'est en direct', avenir: 'aucun n\'est à venir', termine: 'aucun n\'est terminé' }[etatScores.filtre];
+    return blocVide('Aucun match ne correspond à ce filtre',
+      (etatScores.recherche ? 'Aucun match ne contient « ' + etatScores.recherche + ' ». ' : '') +
+      (choix ? 'Parmi les matchs de ce jour, ' + choix + '. ' : '') +
+      'Choisissez « Tous » dans les filtres ou effacez la recherche pour retrouver la liste complète.');
+  }
+  if(ecart < 0 && cfg && SPORT_SANS_RESULTATS.indexOf(cfg.id) !== -1){
+    return blocVide('Pas de résultats passés : ' + cfg.nom,
+      'Les sources du site ne publient pas l\'historique des compétitions de ce sport. Ses matchs apparaissent ici uniquement en direct et à venir, le jour où ils sont joués.');
+  }
+  if(ecart < 0){
+    return blocVide('Aucun match pour ce jour',
+      'Les résultats passés proviennent des compétitions suivies par ESPN. Essayez un jour plus récent, un autre sport ou le bouton « Actualiser ».');
+  }
+  if(ecart > JOURS_A_VENIR){
+    return blocVide('Aucun match annoncé pour ce jour',
+      'Au-delà de trois jours, seules les compétitions suivies par ESPN annoncent leurs matchs, et toutes ne publient pas leur calendrier si tôt.');
+  }
+  return blocVide('Aucun match pour ce jour',
+    'Les sources du site ne proposent rien à cette date pour ce sport. Essayez le bouton « Actualiser » ou un autre jour.');
+}
+// La liste est découpée en quatre parties : les matchs en direct de tous les sports viennent en tête,
+// avant les matchs à venir et les résultats.
+const SECTIONS_ETAT = [
+  { cle: 'direct', titre: 'En direct' },
+  { cle: 'avenir', titre: 'À venir' },
+  { cle: 'termine', titre: 'Terminés' },
+  { cle: 'autre', titre: 'Reportés ou annulés' }
+];
+function rendreScores(){
+  const zones = [$scores('#resultat-scores'), $scores('#resultat-scores-suite')];
+  if(!zones[0] || !zones[1]) return;
+  const tout = matchsDeLaVue().sort(comparerMatchs);
+  etatScores.clesCompetitions = unifierCompetitions(tout);
+  if(etatScores.competition) etatScores.competition = etatScores.clesCompetitions[etatScores.competition] || etatScores.competition;
+  const liste = matchsFiltres(tout);
+  const general = etatScores.sport === 'tous';
+  etatScores.repere = {};
+  liste.forEach(function(m){ etatScores.repere[m.id] = m; });
+
+  // Regroupement : état du match, puis sport, puis compétition. Dans la vue « Tous les sports »,
+  // chaque sport est limité à LIMITE_VUE_GENERALE matchs, toutes sections confondues (les matchs en
+  // direct et à venir sont gardés en priorité, puisque la liste est classée par état).
+  const rangSport = {};
+  (general ? SPORTS : [sportScores(etatScores.sport)]).forEach(function(cfg, i){
+    rangSport[cfg.id] = { ordre: i, total: 0, affiches: 0, directs: 0 };
+  });
+  const sections = SECTIONS_ETAT.map(function(){ return { total: 0, sports: [], repertoire: {} }; });
+  liste.forEach(function(m){
+    const rang = RANG_ETAT[m.etat];
+    const section = sections[rang === undefined ? 3 : rang];
+    const compteur = rangSport[m.sport];
+    if(!section || !compteur) return;
+    section.total++;
+    compteur.total++;
+    if(m.etat === 'direct') compteur.directs++;
+    if(general && compteur.affiches >= LIMITE_VUE_GENERALE) return;
+    compteur.affiches++;
+    let g = section.repertoire[m.sport];
+    if(!g){
+      g = section.repertoire[m.sport] = { cfg: sportScores(m.sport), ordre: compteur.ordre, n: 0, competitions: [], repertoire: {} };
+      section.sports.push(g);
+    }
+    g.n++;
+    const cle = cleDansLaVue(m);
+    let c = g.repertoire[cle];
+    if(!c){ c = g.repertoire[cle] = { nom: m.competition, pays: '', matchs: [] }; g.competitions.push(c); }
+    if(m.pays) c.pays = m.pays;
+    c.matchs.push(m);
+  });
+  const blocs = [];
+  let sportsAffiches = 0;
+  sections.forEach(function(section, i){
+    if(!section.sports.length) return;
+    const definition = SECTIONS_ETAT[i];
+    blocs.push({ n: 0, html: '<h2 class="titre-etat' + (definition.cle === 'direct' ? ' titre-etat-direct' : '') + '">' + definition.titre +
+      ' <small>' + section.total + ' match' + (section.total > 1 ? 's' : '') + '</small></h2>' });
+    section.sports.sort(function(x, y){ return x.ordre - y.ordre; });
+    section.sports.forEach(function(g){
+      if(general){
+        const compte = rangSport[g.cfg.id];
+        blocs.push({ n: 0, html: '<h3 class="titre-sport">' + echapperScores(g.cfg.nom) + ' <small>' + g.n + ' match' + (g.n > 1 ? 's' : '') +
+          (compte.total > compte.affiches ? ' · ' + compte.affiches + ' affichés sur ' + compte.total : '') + '</small></h3>' });
+      }
+      g.competitions.forEach(function(c){
+        blocs.push({ n: c.matchs.length, html: '<section class="competition"><h4>' + echapperScores(c.nom || 'Compétition') +
+          (c.pays ? ' <span class="pays">' + echapperScores(c.pays) + '</span>' : '') + '</h4><div class="matchs">' + c.matchs.map(ligneMatch).join('') + '</div></section>' });
+      });
+    });
+    sportsAffiches += section.sports.length;
+  });
+  // Dans la vue d'un seul sport, son nom et le nombre de matchs servent de titre à la liste.
+  if(!general && sportsAffiches){
+    const compte = rangSport[etatScores.sport];
+    blocs.unshift({ n: 0, html: '<h2 class="titre-sport titre-sport-page">' + echapperScores(sportScores(etatScores.sport).nom) + ' <small>' + compte.total + ' match' +
+      (compte.total > 1 ? 's' : '') + (compte.directs ? ' · ' + compte.directs + ' en direct' : '') + '</small></h2>' });
+  }
+
+  // L'encart publicitaire s'intercale entre deux compétitions, une fois la douzaine de matchs dépassée.
+  let coupe = blocs.length, vus = 0;
+  for(let i = 0; i < blocs.length; i++){
+    vus += blocs[i].n;
+    if(vus >= 12 && blocs.slice(i + 1).some(function(b){ return b.n > 0; })){ coupe = i + 1; break; }
+  }
+  const assembler = function(debut, fin){
+    let html = '';
+    for(let i = debut; i < fin; i++) html += blocs[i].html;
+    return html;
+  };
+  let avant = assembler(0, coupe);
+  const apres = assembler(coupe, blocs.length);
+  if(!avant) avant = etatScores.enCours && !tout.length ? BLOC_CHARGEMENT : blocAbsence(tout);
+
+  // Après le remplacement de la liste, le focus revient au bouton qui l'avait (étoile, ouverture du détail).
+  const elementActif = document.activeElement;
+  const focus = elementActif && elementActif.dataset && elementActif.dataset.cle && zones.some(function(z){ return z.contains(elementActif); }) ? elementActif.dataset.cle : '';
+  zones.forEach(function(zone, i){
+    const cle = i === 0 ? 'avant' : 'apres';
+    const html = i === 0 ? avant : apres;
+    if(etatScores.htmlRendu[cle] === html) return;
+    zone.innerHTML = html;
+    etatScores.htmlRendu[cle] = html;
+  });
+  const encart = $scores('.pub-insertion');
+  if(encart) encart.hidden = !apres;
+  ouvrirDetails();
+  if(focus){
+    const cible = $scores('[data-cle="' + focus + '"]');
+    if(cible) cible.focus({ preventScroll: true });
+  }
+  majPucesSports();
+  majCompetitions(tout);
+  majBarreJour();
+  majEtats(tout, liste);
+  $$scores('#filtres-scores [data-filtre-scores]').forEach(function(b){ b.classList.toggle('actif', b.dataset.filtreScores === etatScores.filtre); });
+}
+
+function majPucesSports(){
+  const zone = $scores('#liste-sports');
+  const directs = {};
+  const direct = cacheScores.get('direct');
+  if(direct && !direct.echec && Array.isArray(direct.donnees)){
+    direct.donnees.forEach(function(ev){
+      const cfg = SPORTS.find(function(s){ return s.sunubet && Number(s.sunubet) === Number(ev && ev.entryPointId); });
+      if(cfg) directs[cfg.id] = (directs[cfg.id] || 0) + 1;
+    });
+  }
+  let html = '<button type="button" class="sport-puce' + (etatScores.sport === 'tous' ? ' actif' : '') + '" data-sport="tous" aria-pressed="' +
+    (etatScores.sport === 'tous') + '">Tous les sports</button>';
+  SPORTS.forEach(function(cfg){
+    const n = directs[cfg.id] || 0;
+    const actif = etatScores.sport === cfg.id;
+    const astuce = SPORT_SANS_RESULTATS.indexOf(cfg.id) !== -1 ? ' title="En direct et à venir uniquement : ces sources ne publient pas les résultats passés de ce sport"' : '';
+    html += '<button type="button" class="sport-puce' + (actif ? ' actif' : '') + '" data-sport="' + cfg.id + '" aria-pressed="' + actif + '"' + astuce + '>' + echapperScores(cfg.nom) +
+      (n ? ' <span class="sport-direct" aria-label="' + n + ' en direct">' + n + '</span>' : '') + '</button>';
+  });
+  if(etatScores.htmlPuces !== html){ zone.innerHTML = html; etatScores.htmlPuces = html; }
+}
+function defilerPuceActive(){
+  const barre = $scores('#liste-sports'), puce = barre.querySelector('.sport-puce.actif');
+  if(!puce) return;
+  barre.scrollLeft = Math.max(0, puce.offsetLeft - (barre.clientWidth - puce.offsetWidth) / 2);
+}
+
+function majCompetitions(tout){
+  const select = $scores('#filtre-competition');
+  const options = [], vus = {}, pays = {};
+  tout.forEach(function(m){
+    const cle = cleDansLaVue(m);
+    if(m.pays) pays[cle] = pays[cle] || m.pays;
+    if(vus[cle]) return;
+    vus[cle] = true;
+    options.push({ cle: cle, nom: m.competition });
+  });
+  options.forEach(function(o){ o.nom = o.nom + (pays[o.cle] ? ' · ' + pays[o.cle] : ''); });
+  options.sort(function(x, y){ return x.nom.localeCompare(y.nom, 'fr'); });
+  const html = '<option value="">Toutes les compétitions</option>' + options.map(function(o, i){ return '<option value="' + i + '">' + echapperScores(o.nom) + '</option>'; }).join('');
+  etatScores.competitions = options;
+  if(etatScores.htmlCompetitions !== html){ select.innerHTML = html; etatScores.htmlCompetitions = html; }
+  let rang = -1;
+  options.forEach(function(o, i){ if(o.cle === etatScores.competition) rang = i; });
+  // Une compétition choisie qui n'a plus aucun match dans la vue cesse de filtrer, mais seulement une fois le chargement terminé.
+  if(etatScores.competition && rang === -1 && !etatScores.enCours) etatScores.competition = '';
+  select.value = rang === -1 ? '' : String(rang);
+}
+
+function majBarreJour(){
+  const ecart = ecartAujourd(etatScores.jour);
+  const jour = texteJour(etatScores.jour);
+  let titre = jour.charAt(0).toUpperCase() + jour.slice(1);
+  if(ecart === 0) titre = 'Aujourd\'hui, ' + jour;
+  else if(ecart === -1) titre = 'Hier, ' + jour;
+  else if(ecart === 1) titre = 'Demain, ' + jour;
+  const sous = ecart < 0 ? 'Résultats et scores finaux' : ecart > JOURS_A_VENIR ? 'Programme annoncé par ESPN' : 'Matchs en direct, à venir et résultats';
+  const html = '<span>' + echapperScores(titre) + '</span><small>' + echapperScores(sous) + '</small>';
+  if(etatScores.htmlJour !== html){ $scores('#libelle-jour').innerHTML = html; etatScores.htmlJour = html; }
+  $scores('#jour-aujourdhui').classList.toggle('actif', ecart === 0);
+  const champ = $scores('#jour-scores');
+  if(champ.value !== etatScores.jour) champ.value = etatScores.jour;
+}
+
+// Messages d'information (sources indisponibles, limites connues) et état « mis à jour à … · n matchs ».
+function majEtats(tout, liste){
+  const ecart = ecartAujourd(etatScores.jour);
+  const general = etatScores.sport === 'tous';
+  const notes = [];
+  let sunubetEnPanne = false, competitionsEnPanne = 0;
+  unitesDeLaVue().forEach(function(u){
+    const e = cacheScores.get(u.cle);
+    if(!e || !e.echec) return;
+    if(u.type === 'espn') competitionsEnPanne++;
+    else sunubetEnPanne = true;
+  });
+  if(sunubetEnPanne){
+    notes.push(ecart === 0
+      ? 'Sunubet ne répond pas pour le moment : les matchs en direct et les cotes peuvent manquer.'
+      : 'Sunubet ne répond pas pour le moment : le programme de certains sports, dont le tennis de table et le handball, peut être incomplet.');
+  }
+  if(competitionsEnPanne){
+    notes.push(competitionsEnPanne + ' compétition' + (competitionsEnPanne > 1 ? 's' : '') + ' ESPN ' + (competitionsEnPanne > 1 ? 'n\'ont' : 'n\'a') +
+      ' pas répondu : ' + (competitionsEnPanne > 1 ? 'leurs résultats peuvent manquer' : 'son résultat peut manquer') + '. Le bouton « Actualiser » réessaie.');
+  }
+  // Une seule note pour la vue d'ensemble : complète, ou limitée aux premiers matchs de certains sports.
+  const tronques = Object.keys(etatScores.tronques);
+  if(general && ecart >= 0 && !sunubetEnPanne && tout.length){
+    if(tronques.length){
+      const noms = tronques.map(function(id){ return 'le ' + (sportScores(id) || { nom: id }).nom.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' et $1');
+      notes.push('Vue d\'ensemble incomplète. ' + noms[0].toUpperCase() + noms.slice(1) + (tronques.length > 1 ? ' ont' : ' a') +
+        ' un programme si chargé que seuls les premiers matchs et les compétitions suivies par ESPN sont montrés. Ouvrez le sport voulu pour la liste complète.');
+    } else {
+      notes.push('Vue d\'ensemble : ouvrez un sport pour toutes ses compétitions et tous ses matchs.');
+    }
+  } else if(tronques.length){
+    notes.push('Programme très chargé : la liste est limitée aux premiers matchs et aux compétitions suivies par ESPN.');
+  }
+  if(ecart < 0 && (general || SPORT_SANS_RESULTATS.indexOf(etatScores.sport) !== -1)){
+    notes.push('Sans historique sur ces sources : le tennis de table, le handball, le badminton, les fléchettes et l\'eSoccer s\'affichent en direct et à venir uniquement.');
+  }
+  if(etatScores.favorisEchec) notes.push('Le suivi des favoris n\'a pas pu être enregistré sur cet appareil : il sera oublié à la fermeture de la page.');
+  const zone = $scores('#message-scores');
+  const texte = notes.join(' ');
+  zone.className = 'message' + (texte ? ' neutre' : '');
+  if(zone.dataset.texte !== texte){
+    zone.dataset.texte = texte;
+    // Une note longue est repliée : sa première phrase reste visible, la suite se déplie d'un clic.
+    zone.innerHTML = notes.map(function(note){
+      const coupe = note.indexOf('. ');
+      if(coupe === -1 || note.length < 110) return echapperScores(note);
+      return '<details class="note-longue"><summary>' + echapperScores(note.slice(0, coupe + 1)) + ' <span class="note-suite">Détails</span></summary> ' +
+      echapperScores(note.slice(coupe + 2)) + '</details>';
+    }).join(' ');
+  }
+
+  const directs = tout.filter(function(m){ return m.etat === 'direct'; }).length;
+  let libelle = '';
+  if(etatScores.charge || etatScores.enCours){
+    libelle = (etatScores.enCours ? (tout.length ? 'Actualisation…' : 'Chargement des matchs…') : 'Mis à jour à ' + heureLocale(etatScores.miseAJour)) +
+      ' · ' + liste.length + ' match' + (liste.length > 1 ? 's' : '') + (directs ? ' · ' + directs + ' en direct' : '');
+  }
+  const etat = $scores('#etat-scores');
+  if(etat.textContent !== libelle) etat.textContent = libelle;
+}
+
+/* ---------- Publicité ---------- */
+function poserPublicites(){
+  $$scores('.pub[data-pub]').forEach(function(zone){
+    const code = PUBLICITE[zone.dataset.pub];
+    if(!code) return;   // emplacement encore vide : le cadre de réservation reste affiché
+    zone.classList.add('pub-rempli');
+    zone.innerHTML = code;
+    // innerHTML n'exécute jamais les scripts : chacun est remplacé par une copie, qui s'exécute.
+    $$scores('script', zone).forEach(function(s){
+      const copie = document.createElement('script');
+      Array.prototype.forEach.call(s.attributes, function(a){ copie.setAttribute(a.name, a.value); });
+      copie.textContent = s.textContent;
+      s.parentNode.replaceChild(copie, s);
+    });
+  });
+}
+
+/* ---------- Changement de sport ou de jour ---------- */
+// Certaines configurations (page ouverte depuis un fichier) refusent de modifier l'historique : on passe alors par l'adresse.
+function ecrireAdresse(adresse, remplacer){
+  if(location.hash === adresse) return;
+  try{ history[remplacer ? 'replaceState' : 'pushState'](null, '', adresse); }
+  catch(e){ location.hash = adresse; }
+}
+function faireDefilerHaut(){
+  try{ window.scrollTo(0, 0); }catch(e){}
+}
+function choisirSport(id, ecrire){
+  if(id !== 'tous' && !sportScores(id)) return;
+  const change = id !== etatScores.sport;
+  etatScores.sport = id;
+  etatScores.competition = '';
+  if(change) etatScores.ouverts = {};
+  if(ecrire) ecrireAdresse(id === 'tous' ? '#scores' : '#scores/' + id, false);
+  activerCategorie('scores', false);
+  if(change){
+    Promise.resolve(chargerScores(false)).then(function(){ rendreScores(); defilerPuceActive(); });
+    if(ecrire) faireDefilerHaut();
+  }
+}
+function choisirJour(jour, ecrire){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(jour))) return;
+  const p = String(jour).split('-');
+  if(cleJour(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))) !== jour) return;   // date inexistante (30 février, par exemple)
+  etatScores.jour = jour;
+  etatScores.suitAujourdhui = ecartAujourd(jour) === 0;
+  etatScores.ouverts = {};
+  Promise.resolve(chargerScores(false)).then(rendreScores);
+  if(ecrire) faireDefilerHaut();
+}
+
+// Toutes les 30 secondes : la vue du jour suit l'actualité, les autres jours ne sont pas rechargés.
+function actualiser(){
+  if(!categorieActive('scores')) return;
+  const aujourdhui = cleJour(new Date());
+  if(etatScores.suitAujourdhui && etatScores.jour !== aujourdhui){ choisirJour(aujourdhui, false); return; }
+  if(document.visibilityState === 'hidden') return;
+  chargerScores(false);
+}
+
+/* ---------- Catégories du site et adresses ---------- */
+// #scores ou #scores/<sport> : catégorie Scores ; #piege-cote/<onglet> : catégorie Piège-Cote.
+// Les anciennes adresses de Piège-Cote (#sunubet, #pronostics…) continuent d'ouvrir l'onglet correspondant.
+const ANCIENNES_ADRESSES = ['sunubet', 'signalements', 'pronostics', 'en-direct', 'matchs', 'analyseur', 'suivi', 'methode'];
+// Affiche l'un des onglets de la catégorie Piège-Cote (fonction fournie par son propre script).
+function activerOnglet(nom){
+  if(typeof window.activerOngletPiegeCote === 'function') window.activerOngletPiegeCote(nom);
+}
+function activerCategorie(nom, ecrire){
+  const scores = nom !== 'piege-cote';
+  const adresseAvant = location.hash;
+  [[$scores('#categorie-scores'), $scores('#categorie-onglet-scores'), scores],
+    [$scores('#categorie-piege-cote'), $scores('#categorie-onglet-piege-cote'), !scores]].forEach(function(t){
+    t[0].classList.toggle('actif', t[2]);
+    t[1].classList.toggle('actif', t[2]);
+    t[1].setAttribute('aria-selected', String(t[2]));
+  });
+  document.title = (scores ? 'Scores en direct, résultats et programme de tous les sports' : 'Piège-Cote, détecteur de fausses cotes de tennis de table') + ' — ' + NOM_DU_SITE;
+  if(scores){
+    if(!etatScores.charge && !etatScores.enCours) chargerScores(false);
+  } else {
+    // La catégorie Piège-Cote reprend le dernier onglet affiché.
+    const actif = $$scores('.onglets button').find(function(b){ return b.classList.contains('actif'); });
+    activerOnglet(actif ? actif.dataset.onglet : undefined);
+  }
+  const adresse = scores ? (etatScores.sport === 'tous' ? '#scores' : '#scores/' + etatScores.sport) : location.hash;
+  if(ecrire && adresseAvant !== adresse) ecrireAdresse(adresse, false);
+  faireDefilerHaut();
+}
+function router(){
+  const morceaux = location.hash.replace(/^#\/?/, '').split('/');
+  const premier = morceaux[0];
+  if(premier !== 'piege-cote' && ANCIENNES_ADRESSES.indexOf(premier) === -1){
+    // Accueil, sport choisi, ou adresse inconnue : la catégorie Scores.
+    const demande = premier === 'scores' ? (morceaux[1] || 'tous') : 'tous';
+    activerCategorie('scores', false);
+    if(demande !== etatScores.sport && (demande === 'tous' || sportScores(demande))) choisirSport(demande, false);
+    // Une adresse inconnue ou incomplète est remplacée par celle de la vue réellement affichée.
+    if(location.hash){
+      const adresse = etatScores.sport === 'tous' ? '#scores' : '#scores/' + etatScores.sport;
+      if(location.hash !== adresse) ecrireAdresse(adresse, true);
+    }
+    return;
+  }
+  activerCategorie('piege-cote', false);
+  if(premier !== 'piege-cote' || morceaux[1]) activerOnglet(premier === 'piege-cote' ? morceaux[1] : premier);
+}
+
+/* ---------- Événements ---------- */
+function plusProche(evenement, selecteur){
+  return evenement.target && evenement.target.closest ? evenement.target.closest(selecteur) : null;
+}
+function gererClicScores(e){
+  const puce = plusProche(e, '.sport-puce');
+  if(puce){ choisirSport(puce.dataset.sport, true); return; }
+  if(plusProche(e, '#jour-precedent')){ choisirJour(jourVoisin(etatScores.jour, -1), true); return; }
+  if(plusProche(e, '#jour-aujourdhui')){ choisirJour(cleJour(new Date()), true); return; }
+  if(plusProche(e, '#jour-suivant')){ choisirJour(jourVoisin(etatScores.jour, 1), true); return; }
+  if(plusProche(e, '#actualiser-scores')){ chargerScores(true); return; }
+  const filtre = plusProche(e, '[data-filtre-scores]');
+  if(filtre){ etatScores.filtre = filtre.dataset.filtreScores; rendreScores(); return; }
+  const etoile = plusProche(e, '.etoile');
+  if(etoile){
+    const article = plusProche(e, '.match');
+    const m = article ? etatScores.repere[article.dataset.id] : null;
+    if(m) basculerSuivi(m, etoile.dataset.cote);
+    return;
+  }
+  const article = plusProche(e, '.match');
+  if(article && !plusProche(e, '.match-detail')) basculerDetail(article.dataset.id);
+}
+function lierScores(){
+  $scores('#categorie-scores').addEventListener('click', gererClicScores);
+  let minuteurRecherche = 0;
+  $scores('#recherche-scores').addEventListener('input', function(e){
+    etatScores.recherche = e.target.value;
+    clearTimeout(minuteurRecherche);
+    minuteurRecherche = setTimeout(rendreScores, 200);
+  });
+  $scores('#filtre-competition').addEventListener('change', function(e){
+    const choix = etatScores.competitions[Number(e.target.value)];
+    etatScores.competition = e.target.value !== '' && choix ? choix.cle : '';
+    rendreScores();
+  });
+  $scores('#jour-scores').addEventListener('change', function(e){ if(e.target.value) choisirJour(e.target.value, false); });
+  $$scores('.categories [data-categorie]').forEach(function(b){
+    b.addEventListener('click', function(){ activerCategorie(b.dataset.categorie, true); });
+  });
+  window.addEventListener('hashchange', router);
+  document.addEventListener('visibilitychange', function(){
+    // Au retour sur l'onglet du navigateur, la liste est rafraîchie si sa dernière mise à jour date de plus de dix secondes.
+    if(document.visibilityState !== 'visible' || !categorieActive('scores')) return;
+    if(Date.now() - etatScores.miseAJour > 10000) chargerScores(false);
+  });
+  // Un logo que le navigateur n'a pas pu charger est masqué : la ligne garde sa largeur.
+  document.addEventListener('error', function(e){
+    if(e.target && e.target.tagName === 'IMG' && e.target.classList.contains('match-logo')) e.target.style.visibility = 'hidden';
+  }, true);
+}
+
+/* ---------- Démarrage ---------- */
+function initialiserScores(){
+  chargerFavoris();
+  poserPublicites();
+  lierScores();
+  rendreScores();
+  router();
+  setInterval(actualiser, PERIODE_ACTUALISATION);
+}
+initialiserScores();
+
+// Points d'entrée utilisés par le script de la catégorie Piège-Cote.
+window.scoresSite = { router: router, activerCategorie: activerCategorie, categorieActive: categorieActive };
+})();
+</script>
+
 </body>
 </html>
