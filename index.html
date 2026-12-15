@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TousScores — Scores en direct, résultats et programme de tous les sports</title>
+<title>LivePulse — Scores en direct, résultats et programme de tous les sports</title>
 <meta name="description" content="Scores en direct, résultats d'hier et programme des matchs à venir : football, tennis, basketball, tennis de table, handball et bien d'autres sports. Piège-Cote, le détecteur de fausses cotes de tennis de table, est une catégorie du site.">
 <meta name="theme-color" content="#0d2140">
 <style>
@@ -38,16 +38,27 @@
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
-  background:var(--fond);
+  /* Photo de fond très voilée : visible entre les cartes, jamais sous le texte */
+  background:
+    linear-gradient(rgba(242,245,249,.92),rgba(242,245,249,.92)),
+    url("assets/fond-foule.jpg") center top/cover no-repeat fixed var(--fond);
   color:var(--texte);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
   font-size:clamp(.98rem,.93rem + .25vw,1.06rem);
   line-height:1.55;
 }
+@media (max-width:640px){body{background-attachment:scroll}}
 .interieur{max-width:1180px;margin:0 auto;padding:0 16px}
 
 /* En-tête et navigation */
-.entete{background:linear-gradient(120deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;padding:clamp(20px,4vw,38px) 0}
+/* Photos de fond : Pexels (stade nocturne, raquette de tennis de table), Fort Worth Report (supporteurs), StockCake (projecteurs) */
+.entete{
+  background-color:var(--navy);
+  background-image:linear-gradient(rgba(13,33,64,.72),rgba(13,33,64,.86)),url("assets/hero-stade.jpg");
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  color:#fff;padding:clamp(20px,4vw,38px) 0;
+  text-shadow:0 1px 10px rgba(4,12,24,.6)
+}
 .marque{display:flex;align-items:center;gap:clamp(12px,2.5vw,20px);flex-wrap:wrap}
 .logo{
   flex:none;
@@ -271,6 +282,14 @@ details.ajout[open] > summary{display:none}
 .commutateur{display:inline-flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap}
 .commutateur input{width:18px;height:18px;padding:0;flex:none}
 .regle{background:var(--bleu-clair);border-radius:12px;padding:10px 14px;font-size:.95rem}
+.bande-piege{
+  background-color:var(--navy);
+  background-image:linear-gradient(rgba(13,33,64,.68),rgba(13,33,64,.78)),url("assets/tennis-table.jpg");
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  border-radius:var(--rayon);padding:16px;margin:0 0 14px
+}
+.bande-piege .regle{background:rgba(13,33,64,.5);color:#fff;margin:0}
+.bande-piege .regle a{color:#ffcf9e}
 
 /* Tableaux */
 /* Tableaux : le cadre fait défiler le tableau en interne et sert de référence aux éléments positionnés qu'il contient */
@@ -312,7 +331,12 @@ td select{padding:4px 8px;font-size:.9rem}
 .prose ul{padding-left:22px}
 .prose p{max-width:82ch}
 .prose a{color:var(--bleu)}
-.pied{background:var(--navy);color:rgba(255,255,255,.78);padding:22px 0 30px;font-size:.9rem}
+.pied{
+  background-color:var(--navy);
+  background-image:linear-gradient(rgba(13,33,64,.86),rgba(13,33,64,.9)),url("assets/pied-stade.jpg");
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  color:rgba(255,255,255,.82);padding:22px 0 30px;font-size:.9rem
+}
 .pied p{max-width:82ch}
 
 /* Onglet En direct */
@@ -744,7 +768,7 @@ td select{padding:4px 8px;font-size:.9rem}
   <div class="interieur marque">
     <div class="logo" aria-hidden="true"></div>
     <div>
-      <h1>TousScores</h1>
+      <h1>LivePulse</h1>
       <p class="sous-titre">Les scores en direct, les résultats d'hier et le programme de demain, pour presque tous les sports.</p>
     </div>
   </div>
@@ -835,7 +859,9 @@ td select{padding:4px 8px;font-size:.9rem}
     <button type="button" role="tab" id="onglet-methode" data-onglet="methode" aria-selected="false" aria-controls="panneau-methode">Méthode<span class="complet"> et limites</span></button>
   </div>
 </nav>
-<p class="regle">Piège-Cote est une catégorie de TousScores : elle repère les fausses grosses cotes du tennis de table et garde vos signalements, pronostics et paris. Les scores en direct, les résultats et le programme de tous les sports sont dans la catégorie <a href="#scores">Scores</a>.</p>
+<div class="bande-piege">
+<p class="regle">Piège-Cote est une catégorie de LivePulse : elle repère les fausses grosses cotes du tennis de table et garde vos signalements, pronostics et paris. Les scores en direct, les résultats et le programme de tous les sports sont dans la catégorie <a href="#scores">Scores</a>.</p>
+</div>
 <!-- Sunubet : matchs, codes et cotes de tennis de table récupérés automatiquement -->
 <section class="panneau actif" id="panneau-sunubet" role="tabpanel" aria-labelledby="onglet-sunubet">
   <div class="avertissement" role="note">
@@ -1137,7 +1163,7 @@ td select{padding:4px 8px;font-size:.9rem}
 
 <footer class="pied">
   <div class="interieur">
-    <p>TousScores affiche des scores et des résultats fournis par des sources publiques : Sunubet pour les matchs en direct et à venir, ESPN pour les résultats par date. Il ne conseille aucun pari. Sa catégorie Piège-Cote est un outil d'alerte personnel : elle ne prouve aucun arrangement, elle signale des indices. Parier comporte des risques de perte et de dépendance.</p>
+    <p>LivePulse affiche des scores et des résultats fournis par des sources publiques : Sunubet pour les matchs en direct et à venir, ESPN pour les résultats par date. Il ne conseille aucun pari. Sa catégorie Piège-Cote est un outil d'alerte personnel : elle ne prouve aucun arrangement, elle signale des indices. Parier comporte des risques de perte et de dépendance.</p>
   </div>
 </footer>
 
@@ -2799,7 +2825,7 @@ initialiser();
 (function(){
 'use strict';
 
-const NOM_DU_SITE = 'TousScores';   // remplacé par le nom du site lors de la construction de la page
+const NOM_DU_SITE = 'LivePulse';   // remplacé par le nom du site lors de la construction de la page
 
 /* ---------- Publicité ----------
    Collez dans chaque case le code fourni par votre régie publicitaire (Google AdSense ou autre),

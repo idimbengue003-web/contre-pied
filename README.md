@@ -1,10 +1,11 @@
-# TousScores
+# LivePulse
 
 Scores en direct, résultats passés et programme à venir de presque tous les sports, sur une seule page.
 Piège-Cote, le détecteur de fausses cotes de tennis de table, est devenu une catégorie du site : tout ce qu'il
 faisait avant est conservé.
 
-Site statique autonome : un seul fichier (`index.html`), sans serveur, sans build, sans dépendance. Ouvrez-le dans
+Site statique autonome : un fichier `index.html` accompagné du dossier `assets/` (photos de fond), sans serveur,
+sans build, sans dépendance. Ouvrez-le dans
 un navigateur et il fonctionne. Les données arrivent directement de leurs sources publiques, et vos favoris,
 signalements et paris restent dans votre navigateur (stockage local) ; rien n'est envoyé ailleurs.
 
@@ -101,8 +102,12 @@ tel quel. Certaines régies demandent une validation du site avant de diffuser d
 
 ## Personnalisation
 
-- **Nom du site** : « TousScores » apparaît dans le titre de l'onglet, l'en-tête et les textes. Pour le changer,
-  recherchez « TousScores » dans `index.html` et remplacez-le partout.
+- **Nom du site** : « LivePulse » apparaît dans le titre de l'onglet, l'en-tête et les textes. Pour le changer,
+  recherchez « LivePulse » dans `index.html` et remplacez-le partout (y compris la constante `NOM_DU_SITE`).
+- **Photos de fond** : elles sont dans le dossier `assets/` — `hero-stade.jpg` derrière le titre, `fond-foule.jpg`
+  en fond de page voilé, `tennis-table.jpg` derrière le bandeau Piège-Cote et `pied-stade.jpg` en pied de page.
+  Pour les remplacer, déposez vos images avec les mêmes noms de fichier ; les voiles sombres (réglés dans le CSS
+  de `.entete`, `body`, `.bande-piege` et `.pied`) garantissent la lisibilité du texte.
 - **Jour de départ, nombre de matchs, sports suivis** : ils se règlent dans le script « scores » de `index.html`
   (recherchez `const SPORTS`, `LIMITE_VUE_GENERALE` et `JOURS_A_VENIR`).
 
@@ -114,9 +119,8 @@ Aucune étape de build : héberger `index.html` tel quel.
 - **Vercel** : importer le dépôt depuis [vercel.com/new](https://vercel.com/new) ; chaque mise à jour de `index.html`
   sur la branche principale redéploie le site.
 
-Adresses déjà utilisées pour la version précédente du site : GitHub Pages
-`https://idimbengue003-web.github.io/contre-pied/` et Vercel `https://contre-pied-rosy.vercel.app/`. Elles
-affichent l'ancienne page tant que ce nouveau fichier `index.html` n'y a pas été déposé.
+Adresses utilisées pour le site : GitHub Pages `https://idimbengue003-web.github.io/contre-pied/` et Vercel
+`https://contre-pied-rosy.vercel.app/`. Elles servent la version actuelle dès que cette branche est déployée.
 
 Les favoris (étoile) et les données de Piège-Cote (signalements, pronostics, paris) sont enregistrés dans le
 navigateur de chaque visiteur ; ils ne suivent pas d'un appareil à l'autre et ne sont pas perdus lors d'une mise à
