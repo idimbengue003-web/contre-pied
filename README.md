@@ -22,6 +22,9 @@ signalements et paris restent dans votre navigateur (stockage local) ; rien n'es
   consulter une journée passée ou à venir (jusqu'à trois jours pour le programme).
 - **Recherche et filtres** : par équipe, joueur ou compétition ; par état (en direct, à venir, terminés) ; par
   compétition ; par sport.
+- **Vue « En direct » en grandes cartes** : le filtre « En direct » affiche chaque match en cours dans une carte
+  (compétition, badge en direct avec la minute ou la manche, score en grand, sport et heure de coup d'envoi) ;
+  un clic sur la carte ouvre le même détail que les lignes de la liste.
 - **Favoris** : touchez l'étoile à côté d'un match pour suivre une équipe ; le filtre « Favoris » les rassemble.
 - **Détail d'un match** : cliquez sur une ligne pour ouvrir le score par période ou par manche, les buts, les
   statistiques comparées et, quand le match existe chez Sunubet, les cotes et le code de pari.
