@@ -28,6 +28,11 @@ signalements et paris restent dans votre navigateur (stockage local) ; rien n'es
 - **Favoris** : touchez l'étoile à côté d'un match pour suivre une équipe ; le filtre « Favoris » les rassemble.
 - **Détail d'un match** : cliquez sur une ligne pour ouvrir le score par période ou par manche, les buts, les
   statistiques comparées et, quand le match existe chez Sunubet, les cotes et le code de pari.
+- **Coupon de paris** : touchez une cote Sunubet (1, nul ou 2) dans le détail d'un match pour l'ajouter au coupon.
+  La barre flottante affiche la cote totale ; le panneau recense les sélections, la mise et le gain potentiel, puis
+  permet de copier le coupon, de le télécharger en .txt et d'ouvrir Sunubet pour recopier chaque match avec son code
+  de pari. Aucun pari n'est placé automatiquement : aucun bookmaker ne permet le placement automatique depuis un
+  site tiers. Le coupon reste dans le navigateur (localStorage).
 
 ### Catégorie « Piège-Cote »
 

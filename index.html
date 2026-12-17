@@ -706,6 +706,42 @@ td select{padding:4px 8px;font-size:.9rem}
 .cote-case{flex:1 1 70px;padding:6px 10px;border:1px solid var(--bordure);border-radius:10px;background:#fff;text-align:center}
 .cote-case b{display:block;font-size:1.05rem;color:var(--navy);font-variant-numeric:tabular-nums}
 .cote-case small{font-size:.8rem;color:var(--texte-2)}
+button.cote-case{cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+button.cote-case:hover{border-color:var(--navy);background:var(--gris-clair)}
+.cote-case.coupon-ajoute{border-color:var(--bleu);background:#e8f1fb;box-shadow:inset 0 0 0 1px var(--bleu)}
+.cote-case.coupon-ajoute b{color:var(--bleu)}
+.cote-case em{display:block;font-size:.62rem;font-weight:700;font-style:normal;color:var(--bleu);text-transform:uppercase;letter-spacing:.05em}
+
+/* ===== Coupon de paris ===== */
+.coupon-barre{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:70}
+.coupon-barre > button{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border:0;border-radius:999px;background:var(--navy);color:#fff;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;box-shadow:0 6px 18px rgba(23,43,77,.35)}
+.coupon-barre > button:hover{background:#0d2440}
+.coupon-compte{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 6px;border-radius:999px;background:var(--rouge);color:#fff;font-size:.85rem}
+.coupon-panneau{position:fixed;right:14px;bottom:62px;z-index:71;width:min(380px,calc(100vw - 28px));max-height:min(72vh,560px);overflow:auto;padding:14px 16px;border:1px solid var(--bordure);border-radius:16px;background:#fff;box-shadow:0 10px 34px rgba(23,43,77,.25)}
+.coupon-entete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.coupon-entete b{font-size:1.02rem;color:var(--navy)}
+.coupon-entete small{color:var(--texte-2);flex:1}
+.coupon-fermer{border:0;background:var(--gris-clair);border-radius:50%;width:28px;height:28px;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--texte-2)}
+.coupon-fermer:hover{background:#e6ebf1;color:var(--navy)}
+.coupon-liste{margin:0;padding:0;list-style:none}
+.coupon-selection{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bordure)}
+.coupon-selection-info{flex:1;min-width:0}
+.coupon-selection-info b{display:block;font-size:.92rem;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coupon-selection-info small{display:block;font-size:.76rem;color:var(--texte-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coupon-cote{font-weight:800;color:var(--rouge);font-variant-numeric:tabular-nums}
+.coupon-retirer{flex:none;border:0;background:var(--rouge-clair);color:var(--rouge);border-radius:50%;width:26px;height:26px;font-size:1rem;line-height:1;cursor:pointer}
+.coupon-retirer:hover{background:var(--rouge);color:#fff}
+.coupon-calcul{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.coupon-mise{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.9rem;color:var(--texte-2)}
+.coupon-mise input{width:9em;padding:7px 10px;border:1px solid var(--bordure);border-radius:9px;font:inherit;font-weight:700;color:var(--navy);text-align:right}
+.coupon-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.92rem;color:var(--texte-2)}
+.coupon-ligne b{color:var(--navy);font-variant-numeric:tabular-nums}
+.coupon-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.coupon-actions .bouton{margin-top:0}
+.coupon-note{margin:10px 0 0;font-size:.76rem;color:var(--texte-2)}
+@media (max-width:640px){
+  .coupon-panneau{left:14px;right:14px;width:auto}
+}
 .detail-info{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:.9rem}
 .detail-info dt{color:var(--texte-2)}
 .detail-info dd{margin:0;font-weight:600;overflow-wrap:anywhere}
@@ -865,6 +901,8 @@ td select{padding:4px 8px;font-size:.9rem}
 </div>
 
 <p class="texte-2 sources-scores">Sources : <a href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">Sunubet</a> (matchs en direct et à venir, cotes et codes de pari), <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> (résultats par date : football, tennis, basketball, hockey, baseball, rugby, football américain, volleyball, MMA, football australien, rugby à XIII) et <a href="https://www.sofascore.com/" target="_blank" rel="noopener noreferrer">SofaScore</a> (matchs en direct supplémentaires pour tous les sports ; elle passe si besoin par des relais publics et, si elle ne répond pas, la liste continue avec les deux autres). Ce sont des sources publiques non officielles, sans garantie de disponibilité ni d'exactitude : les heures sont affichées dans le fuseau de votre appareil. Le tennis de table, le handball, le badminton, les fléchettes et l'eSoccer n'ont pas de résultats passés sur ces sources : seuls leurs matchs en direct et à venir sont proposés.</p>
+<!-- Coupon de paris : sélections, mise et export à recopier chez le bookmaker -->
+<div id="coupon-zone"></div>
 </section>
 
 <!-- Piège-Cote : détecteur de fausses cotes de tennis de table (une catégorie du site) -->
@@ -3352,7 +3390,8 @@ const etatScores = {
   ouverts: {}, derniersDirects: {}, tronques: {},
   repere: {}, competitions: [],
   htmlRendu: { avant: null, apres: null }, htmlPuces: '', htmlCompetitions: '', htmlJour: '', clesCompetitions: {},
-  favoris: [], indexFavoris: {}, favorisEchec: false
+  favoris: [], indexFavoris: {}, favorisEchec: false,
+  coupon: [], couponOuvert: false, couponMise: 1000
 };
 // Réponses des sources, par clé : { date, ttl, echec, donnees }. Les matchs sont recalculés à chaque affichage.
 const cacheScores = new Map();
@@ -3915,11 +3954,16 @@ function detailMatch(m){
   }
   if(m.cotes){
     const c = m.cotes;
-    html += '<div class="detail-bloc"><h4>Cotes Sunubet</h4><div class="cotes">' +
-      '<div class="cote-case"><small>1</small><b>' + formeCote(c.un) + '</b></div>' +
-      (c.nul ? '<div class="cote-case"><small>Nul</small><b>' + formeCote(c.nul) + '</b></div>' : '') +
-      '<div class="cote-case"><small>2</small><b>' + formeCote(c.deux) + '</b></div></div>' +
-      '<p class="texte-2" style="margin-top:6px">' + echapperScores(c.marche) + ' · affichées telles que la source les publie, sans engagement.</p></div>';
+    const boutonCote = function(cle, libelle, cote){
+      const present = etatScores.coupon.some(function(s){ return s.id === m.id && s.choix === cle; });
+      const autre = etatScores.coupon.some(function(s){ return s.id === m.id && s.choix !== cle; });
+      return '<button type="button" class="cote-case cote-coupon' + (present ? ' coupon-ajoute' : '') + '" data-coupon="' + echapperScores(m.id) + '|' + cle + '"' +
+        (autre ? ' title="Remplace la sélection déjà mise pour ce match"' : '') + '><small>' + libelle + '</small><b>' + formeCote(cote) + '</b>' +
+        (present ? '<em>au coupon</em>' : '') + '</button>';
+    };
+    html += '<div class="detail-bloc"><h4>Cotes Sunubet — coupon</h4><div class="cotes">' +
+      boutonCote('1', '1', c.un) + (c.nul ? boutonCote('nul', 'Nul', c.nul) : '') + boutonCote('2', '2', c.deux) + '</div>' +
+      '<p class="texte-2" style="margin-top:6px">' + echapperScores(c.marche) + ' · touchez une cote pour l\'ajouter au coupon (un choix par match). Cotes affichées telles que la source les publie, sans engagement.</p></div>';
   }
   const infos = [];
   infos.push(['Compétition', m.competition + (m.pays ? ' (' + m.pays + ')' : '')]);
@@ -3977,6 +4021,130 @@ function basculerCarte(id){
   const indice = carte.querySelector('.carte-indice');
   if(indice) indice.textContent = etatScores.ouverts[id] ? 'Masquer le détail' : 'Voir le détail';
   carte.setAttribute('aria-expanded', String(!!etatScores.ouverts[id]));
+}
+
+/* ---------- Coupon : sélections à recopier chez le bookmaker ---------- */
+// Le coupon reste dans le navigateur (localStorage). Aucun pari n'est placé automatiquement :
+// le coupon s'exporte en texte avec les codes de pari Sunubet pour le recopier chez le bookmaker.
+const COUPON_CLE = 'livepulse-coupon', COUPON_MISE_CLE = 'livepulse-coupon-mise', COUPON_PLAFOND = 12;
+function chargerCoupon(){
+  try{
+    const brut = localStorage.getItem(COUPON_CLE);
+    const donnees = brut ? JSON.parse(brut) : null;
+    if(Array.isArray(donnees)) etatScores.coupon = donnees.filter(function(s){ return s && s.id && s.choix && s.cote > 1; }).slice(0, COUPON_PLAFOND);
+  }catch(e){ etatScores.coupon = []; }
+}
+function enregistrerCoupon(){
+  try{ localStorage.setItem(COUPON_CLE, JSON.stringify(etatScores.coupon)); }catch(e){ /* stockage indisponible : le coupon reste en mémoire */ }
+}
+// Libellé humain d'un choix 1 / nul / 2.
+function libelleChoix(s){
+  return s.choix === '1' ? 'Victoire ' + s.equipeA : s.choix === 'nul' ? 'Match nul' : 'Victoire ' + s.equipeB;
+}
+// Ajoute, remplace ou retire la sélection d'un match : un seul choix par match, comme sur un bordereau.
+function basculerCoupon(id, choix){
+  const m = etatScores.repere[id];
+  if(!m || !m.cotes) return;
+  const cote = choix === '1' ? m.cotes.un : choix === 'nul' ? m.cotes.nul : m.cotes.deux;
+  if(!(cote > 1)) return;
+  const selection = { id: id, equipeA: m.a, equipeB: m.b, competition: m.competition || '', pays: m.pays || '',
+    marche: m.cotes.marche || 'Résultat du match', choix: choix, cote: cote, code: m.code || null, sport: (sportScores(m.sport) || {}).nom || '' };
+  const rang = etatScores.coupon.findIndex(function(s){ return s.id === id; });
+  if(rang !== -1 && etatScores.coupon[rang].choix === choix) etatScores.coupon.splice(rang, 1);
+  else if(rang !== -1) etatScores.coupon[rang] = selection;
+  else if(etatScores.coupon.length >= COUPON_PLAFOND) return;
+  else etatScores.coupon.push(selection);
+  enregistrerCoupon();
+  rendreCoupon();
+  ouvrirDetails();
+}
+function coteTotaleCoupon(){
+  return etatScores.coupon.reduce(function(t, s){ return t * s.cote; }, 1);
+}
+function texteCoupon(){
+  const quand = new Date().toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+  const lignes = etatScores.coupon.map(function(s, i){
+    return (i + 1) + ') ' + s.equipeA + ' – ' + s.equipeB + ' (' + s.competition + (s.pays ? ', ' + s.pays : '') + ')\n' +
+      '   Choix : ' + libelleChoix(s) + ' · Cote ' + formeCote(s.cote) + (s.code ? ' · Code Sunubet ' + s.code : '');
+  });
+  const mise = Number(etatScores.couponMise) || 0;
+  const totale = coteTotaleCoupon();
+  return 'Coupon LivePulse — ' + quand + '\n\n' + lignes.join('\n') +
+    '\n\nCote totale : ' + formeCote(totale) +
+    (mise > 0 ? '\nMise : ' + mise.toLocaleString('fr-FR') + ' FCFA\nGain potentiel : ' + Math.round(mise * totale).toLocaleString('fr-FR') + ' FCFA' : '') +
+    '\n\nRecopiez ce coupon chez le bookmaker : sur Sunubet, retrouvez chaque match avec son code de pari. Les cotes bougent en permanence : vérifiez-les au moment de miser. Le site ne place aucun pari et ne garantit aucune cote.\nJouer comporte des risques : endettement, dépendance. Jouez avec modération.';
+}
+function rendreCoupon(){
+  const zone = document.getElementById('coupon-zone');
+  if(!zone) return;
+  const coupon = etatScores.coupon;
+  const totale = coteTotaleCoupon();
+  const mise = Number(etatScores.couponMise) || 0;
+  let html = '';
+  if(coupon.length){
+    html += '<div class="coupon-barre"><button type="button" data-coupon-action="panneau" aria-expanded="' + !!etatScores.couponOuvert + '">' +
+      '<span class="coupon-compte">' + coupon.length + '</span>Coupon · cote totale ' + formeCote(totale) + '</button></div>';
+  }
+  if(coupon.length && etatScores.couponOuvert){
+    html += '<div class="coupon-panneau" role="dialog" aria-label="Coupon de paris">' +
+      '<div class="coupon-entete"><b>Coupon</b><small>' + coupon.length + ' sélection' + (coupon.length > 1 ? 's' : '') + '</small>' +
+      '<button type="button" class="coupon-fermer" data-coupon-action="fermer" aria-label="Fermer le panneau du coupon">×</button></div>' +
+      '<ul class="coupon-liste">' + coupon.map(function(s, i){
+        return '<li class="coupon-selection"><div class="coupon-selection-info"><b>' + echapperScores(s.equipeA + ' – ' + s.equipeB) + '</b>' +
+          '<small>' + echapperScores(libelleChoix(s)) + (s.competition ? ' · ' + echapperScores(s.competition) : '') + (s.code ? ' · code ' + echapperScores(s.code) : '') + '</small></div>' +
+          '<span class="coupon-cote">' + formeCote(s.cote) + '</span>' +
+          '<button type="button" class="coupon-retirer" data-coupon-action="retirer" data-coupon-retirer="' + i + '" aria-label="Retirer du coupon">×</button></li>';
+      }).join('') + '</ul>' +
+      '<div class="coupon-calcul">' +
+      '<label class="coupon-mise">Mise totale (FCFA) <input type="number" id="coupon-mise" min="0" step="100" value="' + mise + '"></label>' +
+      '<div class="coupon-ligne"><span>Cote totale</span><b>' + formeCote(totale) + '</b></div>' +
+      '<div class="coupon-ligne"><span>Gain potentiel</span><b>' + (mise > 0 ? Math.round(mise * totale).toLocaleString('fr-FR') + ' FCFA' : '—') + '</b></div></div>' +
+      '<div class="coupon-actions">' +
+      '<button type="button" class="bouton" data-coupon-action="copier">Copier le coupon</button>' +
+      '<button type="button" class="bouton secondaire" data-coupon-action="telecharger">Télécharger (.txt)</button>' +
+      '<a class="bouton secondaire" href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">Ouvrir Sunubet</a>' +
+      '<button type="button" class="bouton secondaire" data-coupon-action="vider">Vider</button></div>' +
+      '<p class="coupon-note">Aucun bookmaker n\'autorise le placement automatique de paris depuis un site tiers : exportez le coupon puis recopiez chaque match chez Sunubet avec son code de pari. Les cotes peuvent changer : vérifiez-les au moment de miser. Le site ne place aucun pari.<br>Jouer comporte des risques : endettement, dépendance. Jouez avec modération.</p></div>';
+  }
+  zone.innerHTML = html;
+}
+function gererActionCoupon(action, indice){
+  if(action === 'panneau') etatScores.couponOuvert = !etatScores.couponOuvert;
+  else if(action === 'fermer') etatScores.couponOuvert = false;
+  else if(action === 'retirer'){ etatScores.coupon.splice(Number(indice), 1); enregistrerCoupon(); ouvrirDetails(); }
+  else if(action === 'vider'){ etatScores.coupon = []; enregistrerCoupon(); etatScores.couponOuvert = false; ouvrirDetails(); }
+  else if(action === 'copier'){
+    const texte = texteCoupon();
+    const bouton = document.querySelector('#coupon-zone [data-coupon-action="copier"]');
+    const confirmer = function(){ if(bouton){ bouton.textContent = 'Copié ✓'; setTimeout(function(){ if(bouton) bouton.textContent = 'Copier le coupon'; }, 1600); } };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(confirmer, function(){ copierCouponRepli(texte); confirmer(); });
+    else { copierCouponRepli(texte); confirmer(); }
+    return; /* le bouton garde son libellé de confirmation, pas de re-rendu */
+  }
+  else if(action === 'telecharger'){
+    const blob = new Blob([texteCoupon()], { type: 'text/plain;charset=utf-8' });
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(blob);
+    lien.download = 'coupon-livepulse-' + cleJour(new Date()) + '.txt';
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(function(){ URL.revokeObjectURL(lien.href); }, 4000);
+    return;
+  }
+  rendreCoupon();
+}
+// Repli pour les contextes sans API Clipboard (ouverture locale du fichier).
+function copierCouponRepli(texte){
+  const zone = document.createElement('textarea');
+  zone.value = texte;
+  zone.setAttribute('readonly', '');
+  zone.style.position = 'fixed';
+  zone.style.opacity = '0';
+  document.body.appendChild(zone);
+  zone.select();
+  try{ document.execCommand('copy'); }catch(e){ /* la copie manuelle reste possible via le téléchargement */ }
+  zone.remove();
 }
 function ouvrirDetails(){
   Object.keys(etatScores.ouverts).forEach(function(id){
@@ -4442,6 +4610,10 @@ function gererClicScores(e){
   if(plusProche(e, '#actualiser-scores')){ chargerScores(true); return; }
   const filtre = plusProche(e, '[data-filtre-scores]');
   if(filtre){ etatScores.filtre = filtre.dataset.filtreScores; rendreScores(); return; }
+  const couponCote = plusProche(e, '[data-coupon]');
+  if(couponCote){ const parties = String(couponCote.dataset.coupon).split('|'); basculerCoupon(parties[0], parties[1]); return; }
+  const actionCoupon = plusProche(e, '[data-coupon-action]');
+  if(actionCoupon){ gererActionCoupon(actionCoupon.dataset.couponAction, actionCoupon.dataset.couponRetirer); return; }
   const carte = plusProche(e, '.carte-live');
   if(carte && !plusProche(e, '.detail-live')){ basculerCarte(carte.dataset.id); return; }
   const etoile = plusProche(e, '.etoile');
@@ -4463,6 +4635,20 @@ function lierScores(){
     e.preventDefault();
     basculerCarte(carte.dataset.id);
   });
+  // Coupon : la mise est recalculée sans re-rendu pour ne pas perdre le focus du champ.
+  $scores('#coupon-zone').addEventListener('input', function(e){
+    if(e.target.id !== 'coupon-mise') return;
+    etatScores.couponMise = Math.max(0, Number(e.target.value) || 0);
+    try{ localStorage.setItem(COUPON_MISE_CLE, String(etatScores.couponMise)); }catch(err){ /* stockage indisponible */ }
+    const valeurs = document.querySelectorAll('#coupon-zone .coupon-ligne b');
+    if(valeurs.length){
+      const totale = coteTotaleCoupon();
+      valeurs[valeurs.length - 1].textContent = etatScores.couponMise > 0 ? Math.round(etatScores.couponMise * totale).toLocaleString('fr-FR') + ' FCFA' : '—';
+    }
+  });
+  chargerCoupon();
+  try{ etatScores.couponMise = Math.max(0, Number(localStorage.getItem(COUPON_MISE_CLE)) || etatScores.couponMise); }catch(err){ /* stockage indisponible */ }
+  rendreCoupon();
   let minuteurRecherche = 0;
   $scores('#recherche-scores').addEventListener('input', function(e){
     etatScores.recherche = e.target.value;
