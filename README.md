@@ -47,18 +47,20 @@ Les anciennes adresses (`#sunubet`, `#pronostics`, `#en-direct`…) ouvrent touj
   cotes et les codes de pari. Elle sert aussi à la catégorie Piège-Cote.
 - **ESPN** (source publique non officielle) : résultats par date du football, tennis, basketball, hockey, baseball,
   rugby à XV, football américain, volleyball, MMA, football australien et rugby à XIII.
-- **SofaScore** (source publique non officielle) : scores de l'onglet « En direct » de Piège-Cote, comme avant.
-  Cet onglet passe par des relais publics d'accès, qui peuvent être lents ou indisponibles.
+- **SofaScore** (source publique non officielle) : scores de l'onglet « En direct » de Piège-Cote, comme avant,
+  et matchs en direct supplémentaires pour la catégorie Scores (les seize sports). Elle passe par des relais
+  publics d'accès, qui peuvent être lents ou indisponibles ; en cas d'échec, la liste en direct continue
+  d'être alimentée par Sunubet et ESPN.
 
-AiScore et SofaScore ont servi de modèle, mais leurs données ne sont pas librement réutilisables : le site ne les
-utilise pas pour la catégorie Scores.
+AiScore a servi de modèle, mais ses données ne sont pas librement réutilisables : le site ne les utilise pas.
 
 ## Limites à connaître
 
 - **Pas d'historique** pour le tennis de table, le handball, le badminton, les fléchettes et l'eSoccer : ces sports
   s'affichent en direct et à venir, le jour où leurs matchs sont joués. Le site le signale sur les jours passés.
-- **Vue d'ensemble limitée** : sur « Tous les sports », chaque sport montre au plus 60 matchs et les résultats ne
-  portent que sur les principales compétitions suivies par ESPN. Ouvrez un sport pour avoir sa liste complète.
+- **Vue d'ensemble** : sur « Tous les sports », les matchs en direct sont tous affichés ; les autres (à venir,
+  terminés) sont limités à 300 par sport, et les résultats ne portent que sur les principales compétitions
+  suivies par ESPN. Ouvrez un sport pour avoir sa liste complète.
 - **Programme limité à trois jours** pour la plupart des sports ; au-delà, seules les compétitions suivies par ESPN
   annoncent leurs matchs.
 - **Aucune garantie** : ces sources peuvent refuser de répondre, changer de forme ou afficher une cote dépassée.

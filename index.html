@@ -842,7 +842,7 @@ td select{padding:4px 8px;font-size:.9rem}
   </aside>
 </div>
 
-<p class="texte-2 sources-scores">Sources : <a href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">Sunubet</a> (matchs en direct et à venir, cotes et codes de pari) et <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> (résultats par date : football, tennis, basketball, hockey, baseball, rugby, football américain, volleyball, MMA, football australien, rugby à XIII). Ce sont des sources publiques non officielles, sans garantie de disponibilité ni d'exactitude : les heures sont affichées dans le fuseau de votre appareil. Le tennis de table, le handball, le badminton, les fléchettes et l'eSoccer n'ont pas de résultats passés sur ces sources : seuls leurs matchs en direct et à venir sont proposés.</p>
+<p class="texte-2 sources-scores">Sources : <a href="https://www.sunubet.com/" target="_blank" rel="noopener noreferrer">Sunubet</a> (matchs en direct et à venir, cotes et codes de pari), <a href="https://www.espn.com/" target="_blank" rel="noopener noreferrer">ESPN</a> (résultats par date : football, tennis, basketball, hockey, baseball, rugby, football américain, volleyball, MMA, football australien, rugby à XIII) et <a href="https://www.sofascore.com/" target="_blank" rel="noopener noreferrer">SofaScore</a> (matchs en direct supplémentaires pour tous les sports ; elle passe si besoin par des relais publics et, si elle ne répond pas, la liste continue avec les deux autres). Ce sont des sources publiques non officielles, sans garantie de disponibilité ni d'exactitude : les heures sont affichées dans le fuseau de votre appareil. Le tennis de table, le handball, le badminton, les fléchettes et l'eSoccer n'ont pas de résultats passés sur ces sources : seuls leurs matchs en direct et à venir sont proposés.</p>
 </section>
 
 <!-- Piège-Cote : détecteur de fausses cotes de tennis de table (une catégorie du site) -->
@@ -2818,8 +2818,9 @@ initialiser();
 /* ======================================================================
    Catégorie « Scores » : matchs en direct, à venir et résultats de presque
    tous les sports.
-   Sources publiques : Sunubet (direct, à venir, cotes) et ESPN (résultats
-   par date). Le site ne propose aucun pari : les cotes sont affichées telles
+   Sources publiques : Sunubet (direct, à venir, cotes), ESPN (résultats
+   par date) et SofaScore (direct supplémentaire, via relais publics).
+   Le site ne propose aucun pari : les cotes sont affichées telles
    que la source les publie.
    ====================================================================== */
 (function(){
@@ -2896,9 +2897,103 @@ const SPORTS = [
   { id: 'football-australien', nom: 'Football australien', sunubet: null, espn: 'australian-football', score: 'points', periode: 'quart', ligues: [['afl', 'AFL']] },
   { id: 'rugby-a-xiii', nom: 'Rugby à XIII', sunubet: null, espn: 'rugby-league', score: 'points', periode: 'mi-temps', ligues: [['3', 'Rugby à XIII (NRL et autres ligues)']] }
 ];
-const LIMITE_VUE_GENERALE = 60;     // matchs affichés par sport dans la vue « Tous les sports »
+const LIMITE_VUE_GENERALE = 300;    // matchs affichés par sport dans la vue « Tous les sports » (hors direct : les matchs en direct sont tous affichés)
 const JOURS_A_VENIR = 3;            // jours à venir chargés chez Sunubet (au-delà, seuls ESPN répond)
 const PERIODE_ACTUALISATION = 30000;
+
+/* ---------- SofaScore : deuxième source de direct ---------- */
+// Complète Sunubet et ESPN : sports sans Sunubet (MMA, football australien, rugby à XIII) et compétitions
+// supplémentaires pour les autres. L'accès direct est souvent bloqué par une protection anti-robot : on passe
+// alors par des relais publics. Si la source reste injoignable, la vue continue avec Sunubet et ESPN seuls.
+const BASE_SOFA = 'https://api.sofascore.com/api/v1/';
+const SLUGS_SOFA = {
+  football: 'football', tennis: 'tennis', basketball: 'basketball', 'tennis-de-table': 'table-tennis',
+  handball: 'handball', volleyball: 'volleyball', hockey: 'ice-hockey', baseball: 'baseball', rugby: 'rugby',
+  'football-americain': 'american-football', badminton: 'badminton', flechettes: 'darts', esoccer: 'esports',
+  mma: 'mma', 'football-australien': 'aussie-rules', 'rugby-a-xiii': 'rugby-league'
+};
+const RELAIS_SOFA = [
+  function(u){ return u; },
+  function(u){ return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+  function(u){ return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); }
+];
+let relaisFiableSofa = 0;
+let sofaBlocage = 0;             // après trois échecs consécutifs, on cesse d'insister pendant cinq minutes
+let sofaEchecsConsecutifs = 0;
+
+async function requeteSofa(chemin){
+  const url = BASE_SOFA + chemin;
+  const ordre = [];
+  for(let i = 0; i < RELAIS_SOFA.length; i++) ordre.push((relaisFiableSofa + i) % RELAIS_SOFA.length);
+  let derniereErreur = null;
+  for(const index of ordre){
+    const controleur = typeof AbortController === 'function' ? new AbortController() : null;
+    const minuteur = setTimeout(function(){ if(controleur) controleur.abort(); }, 9000);
+    try{
+      const reponse = await fetch(RELAIS_SOFA[index](url), { headers: { Accept: 'application/json' }, signal: controleur ? controleur.signal : undefined });
+      clearTimeout(minuteur);
+      if(!reponse.ok) throw new Error('HTTP ' + reponse.status);
+      const donnees = await reponse.json();
+      relaisFiableSofa = index;
+      return donnees;
+    }catch(e){ clearTimeout(minuteur); derniereErreur = e; }
+  }
+  throw derniereErreur || new Error('source indisponible');
+}
+
+// Libellé français de l'état du match (manche en cours, mi-temps, quart-temps…). Chaîne vide si rien de sûr.
+function libelleDirectSofa(ev){
+  const s = (ev && ev.status) || {};
+  const brut = String(s.description || '').toLowerCase().trim();
+  const dico = { 'first set': 'Manche 1', 'second set': 'Manche 2', 'third set': 'Manche 3', 'fourth set': 'Manche 4',
+    'fifth set': 'Manche 5', 'sixth set': 'Manche 6', 'seventh set': 'Manche 7', '1st half': '1re mi-temps',
+    '2nd half': '2e mi-temps', 'first half': '1re mi-temps', 'second half': '2e mi-temps', 'halftime': 'Mi-temps',
+    'ended': 'Terminé', 'cancelled': 'Annulé', 'postponed': 'Reporté', 'interrupted': 'Interrompu',
+    'awaiting updates': 'En attente', 'start delayed': 'Départ retardé', 'aet': 'Après prolongation',
+    'ap': 'Après prolongation', 'pen': 'Tirs au but', 'overtime': 'Prolongation', 'ot': 'Prolongation' };
+  const ordinal = brut.match(/^(\d+)(?:st|nd|rd|th)\s+(set|quarter|half)$/);
+  if(s.type === 'inprogress'){
+    if(!ordinal) return dico[brut] || '';
+    if(ordinal[2] === 'set') return 'Manche ' + ordinal[1];
+    if(ordinal[2] === 'quarter') return 'Quart-temps ' + ordinal[1];
+    return ordinal[1] === '1' ? '1re mi-temps' : '2e mi-temps';
+  }
+  return dico[brut] || '';
+}
+
+function nomTournoiSofa(ev){
+  const t = ev && ev.tournament;
+  return (t && ((t.uniqueTournament && t.uniqueTournament.name) || t.name)) || 'Compétition';
+}
+
+// Un événement SofaScore « live » devient un match du site, avec la même forme que convertirSunubet.
+function convertirSofaDirect(ev, cfg){
+  if(!ev || typeof ev !== 'object') return null;
+  if(!ev.status || ev.status.type !== 'inprogress') return null;
+  const a = String((ev.homeTeam && ev.homeTeam.name) || '').trim(), b = String((ev.awayTeam && ev.awayTeam.name) || '').trim();
+  if(!a || !b) return null;
+  const hs = (ev.homeScore && typeof ev.homeScore === 'object') ? ev.homeScore : {};
+  const bs = (ev.awayScore && typeof ev.awayScore === 'object') ? ev.awayScore : {};
+  const m = {
+    id: 'f' + ev.id, source: 'sofascore', sport: cfg.id,
+    competition: nomTournoiSofa(ev), pays: (ev.tournament && ev.tournament.category && ev.tournament.category.name) || '',
+    a: a, b: b, logoA: '', logoB: '',
+    debut: Number(ev.startTimestamp) > 0 ? Number(ev.startTimestamp) * 1000 : null,
+    etat: 'direct', chrono: '',
+    scoreA: Number(hs.current), scoreB: Number(bs.current), periodes: [], vainqueur: null,
+    cotes: [], code: null, detail: {}
+  };
+  if(!Number.isFinite(m.scoreA) || !Number.isFinite(m.scoreB)){ m.scoreA = null; m.scoreB = null; }
+  for(let i = 1; i <= 7; i++){
+    const pa = Number(hs['period' + i]), pb = Number(bs['period' + i]);
+    if(!Number.isFinite(pa) || !Number.isFinite(pb)) break;
+    m.periodes.push({ n: i, a: pa, b: pb, enCours: false });
+  }
+  if(m.periodes.length) m.periodes[m.periodes.length - 1].enCours = true;
+  const libelle = libelleDirectSofa(ev);
+  if(libelle) m.detail.periodeEnCours = libelle;
+  return m;
+}
 
 /* ---------- Petites fonctions partagées par la catégorie ---------- */
 const $scores = function(selecteur){ return document.querySelector(selecteur); };
@@ -3267,6 +3362,11 @@ function unitesDeLaVue(){
   const sports = general ? SPORTS : [sportScores(etatScores.sport)];
   const ecart = ecartAujourd(etatScores.jour);
   if(ecart === 0) unites.push({ cle: 'direct', type: 'direct', ttl: 25000, entetes: ENTETES_SUNUBET });
+  if(ecart === 0 && Date.now() >= sofaBlocage){
+    sports.forEach(function(cfg){
+      if(SLUGS_SOFA[cfg.id]) unites.push({ cle: 'sofa-' + cfg.id, type: 'sofa', sport: cfg.id, ttl: 45000 });
+    });
+  }
   if(ecart >= 0 && ecart <= JOURS_A_VENIR){
     sports.forEach(function(cfg){
       if(cfg.sunubet) unites.push({ cle: 'avenir-' + cfg.id + '-0', type: 'avenir', sport: cfg.id, page: 0, ttl: 120000, entetes: ENTETES_SUNUBET });
@@ -3287,6 +3387,7 @@ function unitesDeLaVue(){
 function urlUnite(u){
   const cfg = sportScores(u.sport);
   if(u.type === 'direct') return BASE_SUNUBET + 'events/sports/live';
+  if(u.type === 'sofa') return BASE_SOFA + 'sport/' + SLUGS_SOFA[u.sport] + '/events/live';
   if(u.type === 'avenir') return BASE_SUNUBET + 'events/sports?offset=' + (u.page * 30) + '&length=30&entryPointId=' + cfg.sunubet + '&l=fr';
   return BASE_ESPN + cfg.espn + '/' + u.ligue[0] + '/scoreboard?limit=300&dates=' + u.date.replace(/-/g, '');
 }
@@ -3380,9 +3481,16 @@ async function chargerScores(force){
   unitesDeLaVue().forEach(function(u){
     if(u.type === 'avenir') return;   // traitées sport par sport, page après page
     if(enCache(u)) return;
-    files[u.type === 'direct' ? 0 : 2].push(async function(){
-      try{ enregistrer(u, await demanderJson(u)); }
-      catch(e){ enregistrerEchec(u); }
+    files[(u.type === 'direct' || u.type === 'sofa') ? 0 : 2].push(async function(){
+      if(u.type === 'sofa' && Date.now() >= sofaBlocage) return;   // coupe-circuit : la source vient d'échouer partout
+      try{
+        enregistrer(u, await demanderJson(u));
+        if(u.type === 'sofa'){ sofaEchecsConsecutifs = 0; sofaBlocage = 0; }
+      }
+      catch(e){
+        enregistrerEchec(u);
+        if(u.type === 'sofa' && ++sofaEchecsConsecutifs >= 3) sofaBlocage = Date.now() + 300000;
+      }
       programmerRendu();
     });
   });
@@ -3429,21 +3537,35 @@ function appliquerSunubet(e, s){
     ['jeux', 'tieBreak', 'periodeEnCours', 'chronoArrete', 'cartons', 'corners'].forEach(function(k){ if(s.detail[k] !== undefined) e.detail[k] = s.detail[k]; });
   }
 }
+// Le direct SofaScore complète un match ESPN : il fournit l'état et le score quand ESPN ne les publie pas
+// encore, sans écraser les données déjà présentes (chrono, périodes, statistiques).
+function appliquerSofa(e, s){
+  e.source = 'espn+sofa';
+  if(s.etat === 'direct' && e.etat !== 'termine'){
+    e.etat = 'direct';
+    if(!Number.isFinite(e.scoreA) || !Number.isFinite(e.scoreB)){ e.scoreA = s.scoreA; e.scoreB = s.scoreB; }
+    if(!e.chrono) e.chrono = s.chrono;
+    if(!(Array.isArray(e.periodes) && e.periodes.length)) e.periodes = s.periodes;
+    if(s.detail.periodeEnCours !== undefined && e.detail.periodeEnCours === undefined) e.detail.periodeEnCours = s.detail.periodeEnCours;
+  }
+}
 function fusionner(matchs){
   const espn = matchs.filter(function(m){ return m.source === 'espn'; });
   const restants = [];
   const pris = {};
-  matchs.forEach(function(s){
-    if(s.source !== 'sunubet') return;
+  const rapprocher = function(s, appliquer){
     let meilleur = null, force = 0;
     espn.forEach(function(e){
       if(pris[e.id]) return;
       const f = concordance(s, e);
       if(f > force){ meilleur = e; force = f; }
     });
-    if(meilleur){ pris[meilleur.id] = true; appliquerSunubet(meilleur, s); }
+    if(meilleur){ pris[meilleur.id] = true; appliquer(meilleur, s); }
     else restants.push(s);
-  });
+  };
+  // Sunubet d'abord (cotes et code de pari), puis SofaScore pour compléter ce qui reste.
+  matchs.forEach(function(s){ if(s.source === 'sunubet') rapprocher(s, appliquerSunubet); });
+  matchs.forEach(function(s){ if(s.source === 'sofascore') rapprocher(s, appliquerSofa); });
   return espn.concat(restants);
 }
 
@@ -3472,6 +3594,27 @@ function matchsDeLaVue(){
       live[m.id] = true;
       etatScores.derniersDirects[m.id] = Object.assign({}, m, { etat: 'termine', detail: Object.assign({}, m.detail, { finDirect: true }) });
       prendre(m);
+    });
+  }
+  // SofaScore en direct : on ne garde que les matchs qui ne sont pas déjà arrivés de Sunubet (même sport,
+  // même heure de départ à trois minutes près et mêmes noms) pour ne jamais afficher deux fois le match.
+  if(ecart === 0 && Date.now() >= sofaBlocage){
+    const concorde = function(m){
+      const meme = function(x){ return x && x.sport === m.sport && concordance(m, x) > 0; };
+      if(matchs.some(meme)) return true;
+      for(const id in etatScores.derniersDirects){ if(meme(etatScores.derniersDirects[id])) return true; }
+      return false;
+    };
+    sports.forEach(function(cfg){
+      const entree = cacheScores.get('sofa-' + cfg.id);
+      if(!entree || entree.echec) return;
+      ((entree.donnees && entree.donnees.events) || []).forEach(function(ev){
+        const m = convertirSofaDirect(ev, cfg);
+        if(!m || concorde(m)) return;
+        live[m.id] = true;
+        etatScores.derniersDirects[m.id] = Object.assign({}, m, { etat: 'termine', detail: Object.assign({}, m.detail, { finDirect: true }) });
+        prendre(m);
+      });
     });
   }
   // Matchs qui viennent de quitter le direct sans que leur résultat soit publié : on garde le dernier score reçu.
@@ -3852,8 +3995,8 @@ function rendreScores(){
   liste.forEach(function(m){ etatScores.repere[m.id] = m; });
 
   // Regroupement : état du match, puis sport, puis compétition. Dans la vue « Tous les sports »,
-  // chaque sport est limité à LIMITE_VUE_GENERALE matchs, toutes sections confondues (les matchs en
-  // direct et à venir sont gardés en priorité, puisque la liste est classée par état).
+  // chaque sport est limité à LIMITE_VUE_GENERALE matchs hors direct — les matchs en direct sont tous
+  // affichés, puis les à venir et résultats gardés en priorité, puisque la liste est classée par état.
   const rangSport = {};
   (general ? SPORTS : [sportScores(etatScores.sport)]).forEach(function(cfg, i){
     rangSport[cfg.id] = { ordre: i, total: 0, affiches: 0, directs: 0 };
@@ -3867,7 +4010,7 @@ function rendreScores(){
     section.total++;
     compteur.total++;
     if(m.etat === 'direct') compteur.directs++;
-    if(general && compteur.affiches >= LIMITE_VUE_GENERALE) return;
+    if(general && m.etat !== 'direct' && compteur.affiches >= LIMITE_VUE_GENERALE) return;
     compteur.affiches++;
     let g = section.repertoire[m.sport];
     if(!g){
