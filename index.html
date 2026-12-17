@@ -710,6 +710,28 @@ td select{padding:4px 8px;font-size:.9rem}
 .detail-info dt{color:var(--texte-2)}
 .detail-info dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .detail-info a,.sources-scores a,.lien-externe{color:var(--bleu)}
+
+/* ===== Grandes cartes « en direct » (filtre En direct) ===== */
+.grille-direct{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.carte-live{display:flex;flex-direction:column;gap:10px;padding:13px 15px;border:1px solid var(--bordure);border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(23,43,77,.06);cursor:pointer}
+.carte-live:hover,.carte-live.ouvert{border-color:var(--navy);box-shadow:0 3px 10px rgba(23,43,77,.12)}
+.carte-live:focus-visible{outline:3px solid rgba(31,109,178,.4);outline-offset:2px}
+.carte-haut{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.carte-competition{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:700;color:var(--navy)}
+.carte-competition small{font-weight:600;color:var(--texte-2)}
+.carte-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--rouge-clair);color:var(--rouge);font-weight:700;font-size:.72rem;white-space:nowrap}
+.carte-equipes{display:flex;flex-direction:column;gap:8px}
+.carte-equipe{display:flex;align-items:center;gap:10px;min-width:0}
+.carte-equipe .nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--navy)}
+.carte-equipe .carte-score{margin-left:auto;font-size:1.3rem;font-weight:800;color:var(--rouge);font-variant-numeric:tabular-nums}
+.carte-equipe.perdant .nom{color:var(--texte-2)}
+.carte-equipe.perdant .carte-score{color:var(--texte-2)}
+.carte-score-attente{color:var(--reserve)}
+.carte-unique{font-weight:700;color:var(--navy)}
+.carte-info{font-size:.86rem;color:var(--texte-2)}
+.carte-pied{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--texte-2)}
+.carte-indice{white-space:nowrap;font-weight:700;color:var(--bleu)}
+.detail-live{border-top:1px solid var(--bordure);padding-top:10px;cursor:default}
 .detail-remarque{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--jaune-clair);font-size:.88rem}
 
 /* ===== Chargement, vide, sources ===== */
@@ -3803,6 +3825,40 @@ function ligneMatch(m){
     '" aria-label="Détail du match" data-cle="ouvrir:' + echapperScores(m.id) + '"></button>';
   return html + '</div><div class="match-detail" hidden></div></article>';
 }
+// Grande carte d'un match en direct (vue du filtre « En direct ») : score en grand, état du jeu, détail au clic.
+function carteDirecte(m, avecSport){
+  const d = m.detail || {};
+  const ouvert = !!etatScores.ouverts[m.id];
+  const enCours = (m.etat === 'direct') ? ((m.chrono || '').trim() || (d.periodeEnCours || '').trim()) : '';
+  const badge = m.etat === 'direct'
+    ? '<span class="carte-badge"><span class="pastille" aria-hidden="true"></span>' + echapperScores('En direct' + (enCours ? ' · ' + enCours : '')) + '</span>'
+    : '<span class="carte-heure">' + echapperScores(horaireMatch(m)) + '</span>';
+  let equipes;
+  if(m.carte){
+    equipes = '<div class="carte-unique">' + echapperScores(m.carte) + '</div>' +
+      '<span class="carte-info">' + echapperScores(m.competition || 'Carte de plusieurs combats') + '</span>';
+  } else {
+    const ligneEquipe = function(nom, logo, score, perdant){
+      const attente = score == null;
+      return '<div class="carte-equipe' + (perdant ? ' perdant' : '') + '">' + logo +
+        '<span class="nom">' + echapperScores(nom) + '</span>' +
+        (attente ? '<span class="carte-score carte-score-attente">—</span>' : '<span class="carte-score">' + echapperScores(score) + '</span>') + '</div>';
+    };
+    equipes = ligneEquipe(m.a, logoScores(m.logoA, m.a), m.scoreA, m.vainqueur === 'b') +
+      ligneEquipe(m.b, logoScores(m.logoB, m.b), m.scoreB, m.vainqueur === 'a');
+  }
+  // Le pied de carte reste en texte simple : le nom du sport (vue générale) et l'heure de coup d'envoi.
+  const sportNom = avecSport ? ((sportScores(m.sport) || {}).nom || '') : '';
+  const envoi = heureLocale(m.debut);
+  const pied = echapperScores([sportNom, envoi ? 'coup d\'envoi ' + envoi : ''].filter(Boolean).join(' · ') || horaireMatch(m));
+  return '<article class="carte-live' + (ouvert ? ' ouvert' : '') + '" data-id="' + echapperScores(m.id) + '" tabindex="0" role="button" aria-expanded="' + ouvert +
+    '" aria-label="' + echapperScores(m.a + ' contre ' + m.b + ' : voir le détail du match') + '">' +
+    '<div class="carte-haut"><span class="carte-competition">' + echapperScores(m.competition || 'Compétition') +
+    (m.pays ? ' <small>· ' + echapperScores(m.pays) + '</small>' : '') + '</span>' + badge + '</div>' +
+    '<div class="carte-equipes">' + equipes + '</div>' +
+    '<div class="carte-pied"><span>' + pied + '</span><span class="carte-indice">' + (ouvert ? 'Masquer le détail' : 'Voir le détail') + '</span></div>' +
+    '<div class="detail-live" hidden></div></article>';
+}
 // Nom abrégé d'une équipe pour les en-têtes de tableau : initiales de ses mots significatifs (trois au plus).
 function sigle(nom){
   const mots = String(nom).split(/[^\p{L}\p{N}]+/u).filter(function(m){ return m && MOTS_IGNORES.indexOf(m.toLowerCase()) === -1; });
@@ -3901,13 +3957,41 @@ function basculerDetail(id){
     bouton.setAttribute('aria-expanded', 'true');
   }
 }
+// Variante pour les grandes cartes de la vue « En direct » : même état ouvert, détail inséré dans la carte.
+function basculerCarte(id){
+  const m = etatScores.repere[id];
+  const carte = $$scores('.carte-live').find(function(c){ return c.dataset.id === id; });
+  if(!m || !carte) return;
+  const zone = carte.querySelector('.detail-live');
+  if(etatScores.ouverts[id]){
+    delete etatScores.ouverts[id];
+    carte.classList.remove('ouvert');
+    zone.hidden = true;
+    zone.innerHTML = '';
+  } else {
+    etatScores.ouverts[id] = true;
+    carte.classList.add('ouvert');
+    zone.innerHTML = detailMatch(m);
+    zone.hidden = false;
+  }
+  const indice = carte.querySelector('.carte-indice');
+  if(indice) indice.textContent = etatScores.ouverts[id] ? 'Masquer le détail' : 'Voir le détail';
+  carte.setAttribute('aria-expanded', String(!!etatScores.ouverts[id]));
+}
 function ouvrirDetails(){
   Object.keys(etatScores.ouverts).forEach(function(id){
     const article = $$scores('.match.ouvert[data-id="' + id + '"]');
-    if(!article.length) return;
-    const zone = article[0].querySelector('.match-detail');
-    zone.innerHTML = detailMatch(etatScores.repere[id]);
-    zone.hidden = false;
+    if(article.length){
+      const zone = article[0].querySelector('.match-detail');
+      zone.innerHTML = detailMatch(etatScores.repere[id]);
+      zone.hidden = false;
+    }
+    const carte = $$scores('.carte-live.ouvert[data-id="' + id + '"]');
+    if(carte.length){
+      const zone = carte[0].querySelector('.detail-live');
+      zone.innerHTML = detailMatch(etatScores.repere[id]);
+      zone.hidden = false;
+    }
   });
 }
 
@@ -3993,6 +4077,26 @@ function rendreScores(){
   const general = etatScores.sport === 'tous';
   etatScores.repere = {};
   liste.forEach(function(m){ etatScores.repere[m.id] = m; });
+
+  // Vue « En direct » : les matchs en cours s'affichent en grandes cartes cliquables, qui ouvrent le même
+  // détail que les lignes de la liste (score par période, buts, statistiques).
+  if(etatScores.filtre === 'direct'){
+    const directs = liste.filter(function(m){ return m.etat === 'direct'; });
+    const grille = '<h2 class="titre-etat titre-etat-direct">Matchs en direct <small>' + directs.length + ' match' + (directs.length > 1 ? 's' : '') + '</small></h2>' +
+      (directs.length
+        ? '<div class="grille-direct">' + directs.map(function(m){ return carteDirecte(m, general); }).join('') + '</div>'
+        : '<div class="vide">Aucun match en direct pour le moment : la liste se met à jour automatiquement toutes les 30 secondes.</div>');
+    zones[0].innerHTML = grille;
+    zones[1].innerHTML = '';
+    etatScores.htmlRendu = { avant: grille, apres: '' };
+    ouvrirDetails();
+    majPucesSports();
+    majCompetitions(tout);
+    majBarreJour();
+    majEtats(tout, liste);
+    $$scores('#filtres-scores [data-filtre-scores]').forEach(function(b){ b.classList.toggle('actif', b.dataset.filtreScores === etatScores.filtre); });
+    return;
+  }
 
   // Regroupement : état du match, puis sport, puis compétition. Dans la vue « Tous les sports »,
   // chaque sport est limité à LIMITE_VUE_GENERALE matchs hors direct — les matchs en direct sont tous
@@ -4338,6 +4442,8 @@ function gererClicScores(e){
   if(plusProche(e, '#actualiser-scores')){ chargerScores(true); return; }
   const filtre = plusProche(e, '[data-filtre-scores]');
   if(filtre){ etatScores.filtre = filtre.dataset.filtreScores; rendreScores(); return; }
+  const carte = plusProche(e, '.carte-live');
+  if(carte && !plusProche(e, '.detail-live')){ basculerCarte(carte.dataset.id); return; }
   const etoile = plusProche(e, '.etoile');
   if(etoile){
     const article = plusProche(e, '.match');
@@ -4350,6 +4456,13 @@ function gererClicScores(e){
 }
 function lierScores(){
   $scores('#categorie-scores').addEventListener('click', gererClicScores);
+  $scores('#categorie-scores').addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const carte = plusProche(e.target, '.carte-live');
+    if(!carte || plusProche(e.target, '.detail-live')) return;
+    e.preventDefault();
+    basculerCarte(carte.dataset.id);
+  });
   let minuteurRecherche = 0;
   $scores('#recherche-scores').addEventListener('input', function(e){
     etatScores.recherche = e.target.value;
